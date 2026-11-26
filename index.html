@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Magic Scripts - Reaction Bot Manager</title>
-<link rel="shortcut icon" href="https://magic-scripts-reactions.vercel.app/logo.svg" type="image/x-icon">
+<link rel="shortcut icon" href="https://magic-scripts-reactions-site.vercel.app/logo.svg" type="image/x-icon">
 <script>
 /* Theme: saved choice from the toggle, otherwise the device theme at load time. */
 (function(){var s=null;try{s=localStorage.getItem('ms_theme')}catch(e){}
@@ -80,7 +80,7 @@ input::placeholder,textarea::placeholder{color:var(--ph)}
 <main class="app">
   <header class="top">
     <div class="brand">
-      <img src="https://magic-scripts-reactions.vercel.app/logo.svg" alt="Magic Scripts logo" onerror="this.src='https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=150'">
+      <img src="https://magic-scripts-reactions-site.vercel.app/logo.svg" alt="Magic Scripts logo" onerror="this.src='https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=150'">
       <div><h1>Magic Scripts</h1><p>Reaction Bot Manager</p></div>
     </div>
     <button class="theme" id="theme" type="button" aria-label="Toggle theme">
@@ -174,7 +174,7 @@ $("magicForm").onsubmit=e=>{
  if(!t){show(false,"Please enter a valid Telegram Bot Token!");token.focus();return}
  run.disabled=true;run.classList.add("busy");
 
- const url=`https://magic-scripts-reactions.vercel.app/api?token=${t}&status=${install?"true":"false"}&admin=${admin.value.trim()}&msg=${encodeURIComponent(welcome.value.trim())}&channel=${encodeURIComponent(fsub.value.trim())}`;
+ const url=`https://magic-scripts-reactions-site.vercel.app/api?token=${t}&status=${install?"true":"false"}&admin=${admin.value.trim()}&msg=${encodeURIComponent(welcome.value.trim())}&channel=${encodeURIComponent(fsub.value.trim())}`;
  fetch(url).then(()=>console.log("Configuration Dispatched")).catch(err=>console.error("Network Error:",err));
 
  setTimeout(()=>{
