@@ -16,7 +16,7 @@ const OTP_BOT_USERNAME = "REACTIONS_MAKER_OTP_BOT";
 
 const DEVELOPER = "@Magic\\_Scripts";
 const DEVELOPER_PLAIN = "@Magic_Scripts";
-const DEFAULT_EMOJIS = ["❤️","👍","🔥","🥰","👏","😁,"🤔","🎉","🤩","👌","🕊️","🤡","😍","❤️‍🔥","💯","💋","😈","🙈","😇","🤝","✍️","🤗","🫡","🆒","💘","🙉","🦄","😘","😎","⚡","🏆","💔"];
+const DEFAULT_EMOJIS = ["❤️","👍","🔥","🥰","👏","😁","🤔","🎉","🤩","👌","🕊️","🤡","😍","❤️‍🔥","💯","💋","😈","🙈","😇","🤝","✍️","🤗","🫡","🆒","💘","🙉","🦄","😘","😎","⚡","🏆","💔"];
 
 const OTP_TTL_MS = 5 * 60 * 1000;
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 din
