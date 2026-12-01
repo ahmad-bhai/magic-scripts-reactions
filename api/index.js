@@ -15,7 +15,7 @@ const LOG_CHANNEL_ID = "-1005685023335";
 const SYSTEM_BOT_TOKEN = "9161977187:AAHiFEyM35FSjsQw-3_d72xr2d-JYzimUOg";
 
 /* 🔐 NAYA OTP BOT — @REACTIONS_MAKER_OTP_BOT (ID 9036197151) */
-const OTP_BOT_TOKEN = "9036197151:AAHC9-ceOk_d3pgHacB86JyNN23UNZHnwbI9036197151:AAHC9-ceOk_d3pgHacB86JyNN23UNZHnwbI";  // 👈 apna real token daal
+const OTP_BOT_TOKEN = "9036197151:AAEKYiUZGk20Qban_Z3aUznPrz4AQCZ9ihY";  // 👈 apna real token daal
 const OTP_BOT_USERNAME = "REACTIONS_MAKER_OTP_BOT";
 
 const DEFAULT_EMOJIS = ["❤️", "👍", "🔥", "🥰", "👏", "😍", "💯", "⚡", "💋", "🏆", "❤️‍🔥", "🤝", "😎", "😘", "🆒", "💘", "🤗", "🫡", "👌", "🤩", "🎉", "🕊️", "🦄"];
