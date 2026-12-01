@@ -6,10 +6,9 @@
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Magic Scripts - Reaction Bot Manager</title>
+<title>Magic Scripts - Bot Manager</title>
 <link rel="shortcut icon" href="https://magic-scripts-reactions-site.vercel.app/logo.svg" type="image/x-icon">
 <script>
-/* Theme: saved choice from the toggle, otherwise the device theme at load time. */
 (function(){var s=null;try{s=localStorage.getItem('ms_theme')}catch(e){}
 var d=s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches,r=document.documentElement;
 r.dataset.theme=d?'dark':'light';r.style.colorScheme=d?'dark':'light';
@@ -31,7 +30,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .brand{display:flex;align-items:center;gap:14px}
 .brand img{width:52px;height:52px;border-radius:14px;background:var(--fill);object-fit:cover;transition:transform .5s var(--spring)}
 .brand img:active{transform:rotate(-8deg) scale(.94)}
-h1{font-size:30px;font-weight:700;letter-spacing:.3px;line-height:1.1}
+h1{font-size:26px;font-weight:700;letter-spacing:.3px;line-height:1.1}
 .brand p{font-size:14px;color:var(--sub);margin-top:3px}
 .theme{width:40px;height:40px;border-radius:50%;background:var(--fill);display:grid;place-items:center;transition:transform .3s var(--spring),background .3s}
 .theme:active{transform:scale(.9)}
@@ -46,7 +45,7 @@ h1{font-size:30px;font-weight:700;letter-spacing:.3px;line-height:1.1}
 .lb{font-size:13px;font-weight:500;color:var(--sub)}
 .mode{font-size:17px;font-weight:600;transition:color .3s}
 .mode small{display:block;font-size:13px;font-weight:400;color:var(--sub);margin-top:2px}
-input[type=text],textarea{width:100%;background:none;border:0;outline:0;color:var(--text);font:inherit;font-size:17px;padding:2px 0;resize:none}
+input[type=text],input[type=number],textarea{width:100%;background:none;border:0;outline:0;color:var(--text);font:inherit;font-size:17px;padding:2px 0;resize:none}
 textarea{height:72px;line-height:1.35}
 input::placeholder,textarea::placeholder{color:var(--ph)}
 .row:focus-within .lb{color:var(--blue)}
@@ -63,7 +62,9 @@ input::placeholder,textarea::placeholder{color:var(--ph)}
 .cta{width:100%;margin-top:6px;padding:17px;border-radius:16px;background:var(--blue);color:#fff;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .2s var(--spring),opacity .2s,background .3s}
 .cta:active{transform:scale(.97)}.cta:disabled{opacity:.6;cursor:wait}
 .cta.danger{background:var(--red)}
+.cta.ghost{background:var(--fill);color:var(--text)}
 .cta svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cta.ghost svg{stroke:var(--text)}
 .spin{width:20px;height:20px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:sp .8s linear infinite;display:none}
 .cta.busy .spin{display:block}.cta.busy svg{display:none}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -73,6 +74,26 @@ input::placeholder,textarea::placeholder{color:var(--ph)}
 .msg.ok b{background:var(--green)}.msg.err b{background:var(--red)}
 @keyframes pop{from{opacity:0;transform:scale(.92) translateY(10px)}}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:6px}
+.page{display:none;flex-direction:column;gap:8px}
+.page.active{display:flex}
+.seg{display:flex;background:var(--fill);border-radius:12px;padding:3px;gap:2px}
+.seg button{flex:1;padding:9px;border-radius:9px;font-size:14px;font-weight:600;color:var(--sub);transition:all .25s}
+.seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.bot-item{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;gap:12px}
+.bot-item+.bot-item{border-top:.5px solid var(--sep)}
+.bot-info{display:flex;flex-direction:column;gap:3px;min-width:0}
+.bot-info b{font-size:16px;font-weight:600}
+.bot-info small{font-size:13px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bot-actions{display:flex;gap:8px;flex:none}
+.mini{padding:8px 14px;border-radius:10px;font-size:14px;font-weight:600;background:var(--fill);transition:transform .2s}
+.mini:active{transform:scale(.94)}
+.mini.red{background:rgba(255,69,58,.15);color:var(--red)}
+.mini.blue{background:rgba(10,132,255,.15);color:var(--blue)}
+.empty{text-align:center;padding:30px 16px;color:var(--sub);font-size:15px}
+.nav{display:flex;justify-content:space-around;background:var(--glass);backdrop-filter:blur(20px);border-radius:22px;padding:8px;position:sticky;bottom:8px;margin-top:8px}
+.nav button{flex:1;padding:10px 4px;border-radius:14px;font-size:12px;font-weight:600;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:4px;transition:all .25s}
+.nav button.on{background:var(--fill);color:var(--text)}
+.nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -80,8 +101,8 @@ input::placeholder,textarea::placeholder{color:var(--ph)}
 <main class="app">
   <header class="top">
     <div class="brand">
-      <img src="https://magic-scripts-reactions-site.vercel.app/logo.svg" alt="Magic Scripts logo" onerror="this.src='https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=150'">
-      <div><h1>Magic Scripts</h1><p>Reaction Bot Manager</p></div>
+      <img src="https://magic-scripts-reactions-site.vercel.app/logo.svg" alt="logo" onerror="this.src='https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=150'">
+      <div><h1 id="pageTitle">Magic Scripts</h1><p id="pageSub">Bot Manager</p></div>
     </div>
     <button class="theme" id="theme" type="button" aria-label="Toggle theme">
       <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
@@ -89,45 +110,128 @@ input::placeholder,textarea::placeholder{color:var(--ph)}
     </button>
   </header>
 
-  <form id="magicForm" autocomplete="off" style="display:contents">
+  <!-- ═══════════ PAGE: INSTALL ═══════════ -->
+  <section class="page active" id="page-install">
+    <form id="magicForm" autocomplete="off" style="display:contents">
+      <section class="grp">
+        <div class="row">
+          <label class="lb" for="botToken">Bot Token</label>
+          <input type="text" id="botToken" placeholder="Enter your Telegram bot token" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </div>
+      </section>
+      <section class="grp">
+        <label class="row sw">
+          <span class="mode" id="modeText">Install Mode<small id="modeSub">Deploy and configure the bot</small></span>
+          <span class="switch"><input type="checkbox" id="statusToggle" checked><i></i></span>
+        </label>
+      </section>
+      <section class="grp" id="fields">
+        <div class="row">
+          <label class="lb" for="adminId">Admin Telegram ID</label>
+          <input type="text" id="adminId" placeholder="e.g. 589423952" inputmode="numeric" autocomplete="off">
+        </div>
+        <div class="row">
+          <label class="lb" for="welcomeMsg">Welcome Message</label>
+          <textarea id="welcomeMsg" placeholder="Hello {name}, reaction bot is active!"></textarea>
+        </div>
+        <div class="row">
+          <label class="lb" for="fsubChannel">Force Subscribe Channel (Optional)</label>
+          <input type="text" id="fsubChannel" placeholder="@channel or link" autocapitalize="off" spellcheck="false">
+        </div>
+      </section>
+      <p class="foot" id="foot">Use {name} to greet users. Users must join the force-subscribe channel to use the bot; leave blank to skip.</p>
+      <button type="submit" class="cta" id="run">
+        <span class="spin"></span>
+        <svg viewBox="0 0 24 24"><path d="M15 4l5 5L9 20l-5-5L15 4zM4 4v3M2.5 5.5h3M19 15v3M17.5 16.5h3"/></svg>
+        <span id="runT">Run Magic</span>
+      </button>
+    </form>
+  </section>
+
+  <!-- ═══════════ PAGE: LOGIN ═══════════ -->
+  <section class="page" id="page-login">
+    <div id="loginStep1" style="display:contents">
+      <section class="grp">
+        <div class="row">
+          <label class="lb" for="loginId">Telegram ID or @username</label>
+          <input type="text" id="loginId" placeholder="e.g. 589423952 or @username" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </div>
+      </section>
+      <p class="foot">We'll send a 6-digit OTP to your Telegram. Make sure you've started our bot first.</p>
+      <button class="cta" id="btnOtp">
+        <span class="spin"></span>
+        <svg viewBox="0 0 24 24"><path d="M4 6h16v12H4zM4 6l8 7 8-7"/></svg>
+        <span>Send OTP</span>
+      </button>
+    </div>
+
+    <div id="loginStep2" style="display:none;flex-direction:column;gap:8px">
+      <section class="grp">
+        <div class="row">
+          <label class="lb" for="otp">6-digit OTP</label>
+          <input type="text" id="otp" placeholder="000000" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+        </div>
+      </section>
+      <button class="cta" id="btnVerify">
+        <span class="spin"></span>
+        <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
+        <span>Verify & Login</span>
+      </button>
+      <button class="cta ghost" id="btnBack1"><span>← Back</span></button>
+    </div>
+  </section>
+
+  <!-- ═══════════ PAGE: DASHBOARD ═══════════ -->
+  <section class="page" id="page-dashboard">
     <section class="grp">
-      <div class="row">
-        <label class="lb" for="botToken">Bot Token</label>
-        <input type="text" id="botToken" placeholder="Enter your Telegram bot token" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="row sw">
+        <span class="mode" id="dashName">Loading...<small id="dashSub">—</small></span>
+        <span style="font-size:13px;color:var(--sub)" id="dashId">—</span>
       </div>
     </section>
 
-    <section class="grp">
-      <label class="row sw">
-        <span class="mode" id="modeText">Install Mode<small id="modeSub">Deploy and configure the bot</small></span>
-        <span class="switch"><input type="checkbox" id="statusToggle" checked><i></i></span>
-      </label>
+    <div class="seg" id="dashSeg">
+      <button class="on" data-tab="bots">My Bots</button>
+      <button data-tab="settings">Settings</button>
+    </div>
+
+    <section class="grp" id="tab-bots">
+      <div id="botList"><div class="empty">Loading bots...</div></div>
     </section>
 
-    <section class="grp" id="fields">
+    <section class="grp" id="tab-settings" style="display:none">
       <div class="row">
-        <label class="lb" for="adminId">Admin Telegram ID</label>
-        <input type="text" id="adminId" placeholder="e.g. 589423952" inputmode="numeric" autocomplete="off">
+        <label class="lb" for="setWelcome">Default Welcome Message</label>
+        <textarea id="setWelcome" placeholder="Hello {name}..."></textarea>
       </div>
       <div class="row">
-        <label class="lb" for="welcomeMsg">Welcome Message</label>
-        <textarea id="welcomeMsg" placeholder="Hello {name}, reaction bot is active!"></textarea>
+        <label class="lb" for="setChannel">Default Force-Sub Channel</label>
+        <input type="text" id="setChannel" placeholder="@channel or link">
       </div>
       <div class="row">
-        <label class="lb" for="fsubChannel">Force Subscribe Channel (Optional)</label>
-        <input type="text" id="fsubChannel" placeholder="@Magic_Scripts_Official or link" autocapitalize="off" spellcheck="false">
+        <label class="lb" for="setEmojis">Custom Emojis (comma separated)</label>
+        <input type="text" id="setEmojis" placeholder="❤️,👍,🔥">
       </div>
     </section>
-    <p class="foot" id="foot">Use {name} to greet users by their Telegram name. Users must join the force-subscribe channel to use the bot; leave it blank to skip.</p>
 
-    <button type="submit" class="cta" id="run">
-      <span class="spin"></span>
-      <svg viewBox="0 0 24 24"><path d="M15 4l5 5L9 20l-5-5L15 4zM4 4v3M2.5 5.5h3M19 15v3M17.5 16.5h3"/></svg>
-      <span id="runT">Run Magic</span>
-    </button>
-  </form>
+    <button class="cta" id="btnSaveSettings" style="display:none">Save Settings</button>
+    <button class="cta ghost" id="btnLogout"><span>Logout</span></button>
+  </section>
 
   <div class="msg" id="msg" role="status"><b id="msgI"></b><span id="msgT"></span></div>
+
+  <!-- ═══════════ NAV ═══════════ -->
+  <nav class="nav" id="nav">
+    <button data-page="install" class="on">
+      <svg viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4M4 21h16"/></svg>Install
+    </button>
+    <button data-page="login">
+      <svg viewBox="0 0 24 24"><path d="M15 3h6v6M10 14L21 3M21 14v7H3V3h7"/></svg>Login
+    </button>
+    <button data-page="dashboard">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Dashboard
+    </button>
+  </nav>
 </main>
 
 <script>
@@ -136,7 +240,7 @@ const $=id=>document.getElementById(id);
 const ls={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
 const token=$("botToken"),tog=$("statusToggle"),admin=$("adminId"),welcome=$("welcomeMsg"),fsub=$("fsubChannel"),run=$("run"),msg=$("msg");
 
-/* theme toggle */
+/* ═══ Theme ═══ */
 $("theme").onclick=()=>{
  const r=document.documentElement,d=r.dataset.theme!=="dark";
  r.dataset.theme=d?"dark":"light";r.style.colorScheme=d?"dark":"light";
@@ -144,13 +248,39 @@ $("theme").onclick=()=>{
  ls.set("ms_theme",d?"dark":"light");
 };
 
-/* restore saved values */
+/* ═══ Page routing ═══ */
+const pages={install:{t:"Magic Scripts",s:"Bot Manager"},login:{t:"Login",s:"Secure OTP access"},dashboard:{t:"Dashboard",s:"Manage your bots"}};
+function go(page){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ $("page-"+page).classList.add("active");
+ document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.page===page));
+ $("pageTitle").textContent=pages[page].t;$("pageSub").textContent=pages[page].s;
+ if(page==="dashboard")loadDashboard();
+}
+$("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dataset.page)};
+
+/* ═══ Toast ═══ */
+function show(ok,t){
+ msg.className="msg show "+(ok?"ok":"err");$("msgI").textContent=ok?"✓":"!";
+ $("msgT").textContent=t;
+ msg.style.animation="none";void msg.offsetWidth;msg.style.animation="";
+ setTimeout(()=>msg.className="msg",4000);
+}
+
+/* ═══ API helper ═══ */
+const api=(action,body)=>fetch(`/api?action=${action}`,{
+ method:body?"POST":"GET",
+ headers:body?{"Content-Type":"application/json"}:{},
+ body:body?JSON.stringify(body):undefined,
+ credentials:"include"
+}).then(r=>r.json()).catch(e=>({error:e.message}));
+
+/* ═══ INSTALL / UNINSTALL ═══ */
 [["ms_botToken",token],["ms_adminId",admin],["ms_welcomeMsg",welcome],["ms_fsubChannel",fsub]].forEach(([k,el])=>{
  const v=ls.get(k);if(v)el.value=v;el.addEventListener("input",()=>ls.set(k,el.value.trim()));
 });
 const saved=ls.get("ms_toggleState");if(saved!==null)tog.checked=saved==="true";
 
-/* install / uninstall: uninstall leaves only the token field enabled */
 function updateMode(){
  const on=tog.checked,m=$("modeText");
  m.firstChild.textContent=on?"Install Mode":"Uninstall Mode";
@@ -164,24 +294,130 @@ function updateMode(){
 }
 tog.onchange=updateMode;updateMode();
 
-function show(ok,t){msg.className="msg show "+(ok?"ok":"err");$("msgI").textContent=ok?"✓":"!";$("msgT").textContent=t;
- msg.style.animation="none";void msg.offsetWidth;msg.style.animation=""}
-
-$("magicForm").onsubmit=e=>{
+$("magicForm").onsubmit=async e=>{
  e.preventDefault();
  const t=token.value.trim(),install=tog.checked;
- msg.className="msg";
  if(!t){show(false,"Please enter a valid Telegram Bot Token!");token.focus();return}
  run.disabled=true;run.classList.add("busy");
-
- const url=`https://magic-scripts-reactions-site.vercel.app/api?token=${t}&status=${install?"true":"false"}&admin=${admin.value.trim()}&msg=${encodeURIComponent(welcome.value.trim())}&channel=${encodeURIComponent(fsub.value.trim())}`;
- fetch(url).then(()=>console.log("Configuration Dispatched")).catch(err=>console.error("Network Error:",err));
-
- setTimeout(()=>{
-  run.disabled=false;run.classList.remove("busy");
-  show(true,install?"Bot configured and deployed successfully!":"Bot uninstalled successfully!");
- },5000);
+ try{
+  const r=await api("install",{
+   token:t,status:install?"true":"false",
+   admin:admin.value.trim(),
+   msg:welcome.value.trim(),
+   channel:fsub.value.trim()
+  });
+  if(r.status==="success"){
+   show(true,install?"Bot configured and deployed successfully!":"Bot uninstalled successfully!");
+   if(install&&admin.value.trim())ls.set("ms_lastAdmin",admin.value.trim());
+  }else{
+   show(false,r.message||r.telegram_error||"Something went wrong");
+  }
+ }catch(err){show(false,"Network error: "+err.message)}
+ run.disabled=false;run.classList.remove("busy");
 };
+
+/* ═══ LOGIN (OTP) ═══ */
+let loginId="";
+$("btnOtp").onclick=async()=>{
+ loginId=$("loginId").value.trim();
+ if(!loginId){show(false,"Enter your Telegram ID or @username");return}
+ const b=$("btnOtp");b.disabled=true;b.classList.add("busy");
+ const r=await api("request-otp",{identifier:loginId});
+ b.disabled=false;b.classList.remove("busy");
+ if(r.error){show(false,r.error);return}
+ $("loginStep1").style.display="none";
+ $("loginStep2").style.display="flex";
+ show(true,"OTP sent to your Telegram!");
+};
+$("btnBack1").onclick=()=>{
+ $("loginStep2").style.display="none";
+ $("loginStep1").style.display="contents";
+};
+$("btnVerify").onclick=async()=>{
+ const otp=$("otp").value.trim();
+ if(!/^\d{6}$/.test(otp)){show(false,"Enter 6-digit OTP");return}
+ const b=$("btnVerify");b.disabled=true;b.classList.add("busy");
+ const r=await api("verify-otp",{identifier:loginId,otp});
+ b.disabled=false;b.classList.remove("busy");
+ if(r.error){show(false,r.error);return}
+ show(true,"Login successful!");
+ $("otp").value="";
+ $("loginStep2").style.display="none";
+ $("loginStep1").style.display="contents";
+ go("dashboard");
+};
+
+/* ═══ DASHBOARD ═══ */
+let dashData=null;
+async function loadDashboard(){
+ const r=await api("dashboard");
+ if(r.error){
+  $("dashName").firstChild.textContent="Not logged in";
+  $("dashSub").textContent="Please login first";
+  $("dashId").textContent="—";
+  $("botList").innerHTML='<div class="empty">Login required to view bots</div>';
+  return;
+ }
+ dashData=r;
+ $("dashName").firstChild.textContent=r.name||"User";
+ $("dashSub").textContent="@"+(r.username||"no_username");
+ $("dashId").textContent="ID: "+r.id;
+ $("setWelcome").value=r.welcome||"";
+ $("setChannel").value=r.channel||"";
+ $("setEmojis").value=(r.emojis||[]).join(",");
+ renderBots(r.bots||[]);
+}
+function renderBots(bots){
+ if(!bots.length){$("botList").innerHTML='<div class="empty">No bots yet. Install one from the Install tab.</div>';return}
+ $("botList").innerHTML=bots.map(b=>`
+  <div class="bot-item">
+   <div class="bot-info">
+    <b>${b.username||"Bot"}</b>
+    <small>${b.status==="active"?"🟢 Active":"🔴 Inactive"} • ${b.channel||"no channel"}</small>
+   </div>
+   <div class="bot-actions">
+    <button class="mini blue" onclick="editBot('${b.username}')">Edit</button>
+    <button class="mini red" onclick="removeBot('${b.username}')">Remove</button>
+   </div>
+  </div>`).join("");
+}
+window.editBot=async u=>{
+ const nw=prompt("New welcome message for "+u+"?");
+ if(nw===null)return;
+ const r=await api("edit-bot",{username:u,welcome:nw});
+ if(r.error)show(false,r.error);else{show(true,"Bot updated");loadDashboard()}
+};
+window.removeBot=async u=>{
+ if(!confirm("Uninstall "+u+"?"))return;
+ const r=await api("remove-bot",{username:u});
+ if(r.error)show(false,r.error);else{show(true,"Bot removed");loadDashboard()}
+};
+
+$("dashSeg").onclick=e=>{
+ const b=e.target.closest("button[data-tab]");if(!b)return;
+ document.querySelectorAll("#dashSeg button").forEach(x=>x.classList.toggle("on",x===b));
+ $("tab-bots").style.display=b.dataset.tab==="bots"?"":"none";
+ $("tab-settings").style.display=b.dataset.tab==="settings"?"":"none";
+ $("btnSaveSettings").style.display=b.dataset.tab==="settings"?"":"none";
+};
+
+$("btnSaveSettings").onclick=async()=>{
+ const r=await api("save-settings",{
+  welcome:$("setWelcome").value.trim(),
+  channel:$("setChannel").value.trim(),
+  emojis:$("setEmojis").value.trim()
+ });
+ if(r.error)show(false,r.error);else show(true,"Settings saved");
+};
+
+$("btnLogout").onclick=async()=>{
+ await api("logout",{});
+ show(true,"Logged out");
+ loadDashboard();
+};
+
+/* initial page */
+go("install");
 })();
 </script>
 </body>
