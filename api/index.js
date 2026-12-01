@@ -7,7 +7,7 @@ app.use(express.json());
 /* ═══════════════════════════════════════════════════════════
    CONFIG — bas yahi hissa khud update karna hai, baqi kuch nahi
    ═══════════════════════════════════════════════════════════ */
-const FIREBASE_DB_URL = "https://magic-scripts-reactions-default-rtdb.firebaseio.com/";          // e.g. "https://magic-scripts-reactions-default-rtdb.firebaseio.com"  (Hosting domain NAHI — Realtime Database ka URL)
+const FIREBASE_DB_URL = "https://magic-scripts-reactions-default-rtdb.firebaseio.com";          // e.g. "https://magic-scripts-reactions-default-rtdb.firebaseio.com"  (Hosting domain NAHI — Realtime Database ka URL)
 const SYSTEM_BOT_TOKEN = "9161977187:AAH2hO6URWCqcxNxSwFdHuUVNacvh-UguuA";          // log bot ka token (optional — blank chhor sakte ho)
 const LOG_CHANNEL_ID = "-1005685023335";            // log channel ID (optional)
 const OTP_BOT_TOKEN = "9036197151:AAFIqNhe9jwHXMeaGTr62lg-CzGc7eiFoic";             // @REACTIONS_MAKER_OTP_BOT ka token
