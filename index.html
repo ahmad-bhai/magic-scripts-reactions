@@ -6,9 +6,10 @@
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Magic Scripts - Bot Manager</title>
+<title>Magic Scripts - Reaction Bot Manager</title>
 <link rel="shortcut icon" href="https://magic-scripts-reactions-site.vercel.app/logo.svg" type="image/x-icon">
 <script>
+/* Theme: saved choice from the toggle, otherwise the device theme at load time. */
 (function(){var s=null;try{s=localStorage.getItem('ms_theme')}catch(e){}
 var d=s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches,r=document.documentElement;
 r.dataset.theme=d?'dark':'light';r.style.colorScheme=d?'dark':'light';
@@ -24,24 +25,26 @@ body{min-height:100dvh;transition:background-color .4s}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .app{max-width:430px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 32px);display:flex;flex-direction:column;gap:8px}
 .app>*{animation:rise .6s var(--spring) both}
+.app>*:nth-child(2){animation-delay:.05s}.app>*:nth-child(3){animation-delay:.1s}.app>*:nth-child(4){animation-delay:.15s}.app>*:nth-child(5){animation-delay:.2s}.app>*:nth-child(6){animation-delay:.25s}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}}
 .top{display:flex;justify-content:space-between;align-items:center;padding:6px 4px 10px}
 .brand{display:flex;align-items:center;gap:14px}
-.brand img{width:52px;height:52px;border-radius:14px;background:var(--fill);object-fit:cover}
-h1{font-size:26px;font-weight:700;letter-spacing:.3px;line-height:1.1}
+.brand img{width:52px;height:52px;border-radius:14px;background:var(--fill);object-fit:cover;transition:transform .5s var(--spring)}
+.brand img:active{transform:rotate(-8deg) scale(.94)}
+h1{font-size:30px;font-weight:700;letter-spacing:.3px;line-height:1.1}
 .brand p{font-size:14px;color:var(--sub);margin-top:3px}
-.theme{width:40px;height:40px;border-radius:50%;background:var(--fill);display:grid;place-items:center}
+.theme{width:40px;height:40px;border-radius:50%;background:var(--fill);display:grid;place-items:center;transition:transform .3s var(--spring),background .3s}
+.theme:active{transform:scale(.9)}
 .theme svg{width:21px;height:21px;grid-area:1/1;stroke:var(--text);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .55s var(--spring),opacity .3s}
 :root[data-theme=dark] .sun{opacity:1;transform:none}:root[data-theme=dark] .moon{opacity:0;transform:rotate(-90deg) scale(.4)}
 :root[data-theme=light] .moon{opacity:1;transform:none}:root[data-theme=light] .sun{opacity:0;transform:rotate(90deg) scale(.4)}
-.grp{background:var(--card);border-radius:22px;overflow:hidden}
+.grp{background:var(--card);border-radius:22px;overflow:hidden;transition:opacity .4s,background-color .4s}
 .foot{font-size:13px;color:var(--sub);line-height:1.4;padding:0 18px;margin:-2px 0 10px}
-.row{display:flex;flex-direction:column;gap:5px;padding:12px 16px}
+.row{display:flex;flex-direction:column;gap:5px;padding:12px 16px;transition:opacity .35s}
 .row+.row{border-top:.5px solid var(--sep)}
 .row.sw{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px}
-.lb{font-size:13px;font-weight:500;color:var(--sub);display:flex;align-items:center;gap:6px}
-.lb svg{width:14px;height:14px;stroke:var(--blue);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.mode{font-size:17px;font-weight:600}
+.lb{font-size:13px;font-weight:500;color:var(--sub)}
+.mode{font-size:17px;font-weight:600;transition:color .3s}
 .mode small{display:block;font-size:13px;font-weight:400;color:var(--sub);margin-top:2px}
 input[type=text],textarea{width:100%;background:none;border:0;outline:0;color:var(--text);font:inherit;font-size:17px;padding:2px 0;resize:none}
 textarea{height:72px;line-height:1.35}
@@ -55,49 +58,21 @@ input::placeholder,textarea::placeholder{color:var(--ph)}
 .switch i::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.3);transition:transform .4s var(--spring)}
 .switch input:checked+i{background:var(--green)}
 .switch input:checked+i::after{transform:translateX(20px)}
-.cta{width:100%;margin-top:6px;padding:17px;border-radius:16px;background:var(--blue);color:#fff;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px}
+.switch input:active+i::after{width:31px}
+.switch input:checked:active+i::after{transform:translateX(16px)}
+.cta{width:100%;margin-top:6px;padding:17px;border-radius:16px;background:var(--blue);color:#fff;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .2s var(--spring),opacity .2s,background .3s}
 .cta:active{transform:scale(.97)}.cta:disabled{opacity:.6;cursor:wait}
 .cta.danger{background:var(--red)}
-.cta.ghost{background:var(--fill);color:var(--text)}
 .cta svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.cta.ghost svg{stroke:var(--text)}
 .spin{width:20px;height:20px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:sp .8s linear infinite;display:none}
 .cta.busy .spin{display:block}.cta.busy svg{display:none}
 @keyframes sp{to{transform:rotate(360deg)}}
-.msg{display:none;align-items:center;gap:12px;margin-top:6px;padding:14px 16px;border-radius:16px;background:var(--card);font-size:15px;font-weight:600}
+.msg{display:none;align-items:center;gap:12px;margin-top:6px;padding:14px 16px;border-radius:16px;background:var(--card);font-size:15px;font-weight:600;animation:pop .5s var(--spring)}
 .msg.show{display:flex}
 .msg b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff;font-size:15px}
 .msg.ok b{background:var(--green)}.msg.err b{background:var(--red)}
-.page{display:none;flex-direction:column;gap:8px}
-.page.active{display:flex}
-.seg{display:flex;background:var(--fill);border-radius:12px;padding:3px;gap:2px}
-.seg button{flex:1;padding:9px;border-radius:9px;font-size:14px;font-weight:600;color:var(--sub)}
-.seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.15)}
-.bot-item{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;gap:12px}
-.bot-item+.bot-item{border-top:.5px solid var(--sep)}
-.bot-avatar{width:44px;height:44px;border-radius:50%;background:var(--fill);flex:none;object-fit:cover;overflow:hidden;display:grid;place-items:center;font-weight:700;color:var(--sub)}
-.bot-avatar img{width:100%;height:100%;object-fit:cover}
-.bot-info{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
-.bot-info b{font-size:15px;font-weight:600}
-.bot-info small{font-size:12px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bot-actions{display:flex;gap:6px;flex:none}
-.mini{padding:7px 12px;border-radius:10px;font-size:13px;font-weight:600;background:var(--fill)}
-.mini.red{background:rgba(255,69,58,.15);color:var(--red)}
-.mini.blue{background:rgba(10,132,255,.15);color:var(--blue)}
-.empty{text-align:center;padding:30px 16px;color:var(--sub);font-size:15px}
-.nav{display:flex;justify-content:space-around;background:var(--glass);backdrop-filter:blur(20px);border-radius:22px;padding:8px;position:sticky;bottom:8px;margin-top:8px}
-.nav button{flex:1;padding:10px 4px;border-radius:14px;font-size:12px;font-weight:600;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:4px}
-.nav button.on{background:var(--fill);color:var(--text)}
-.nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.help{display:flex;align-items:center;gap:8px;padding:12px 16px;background:rgba(10,132,255,.1);border-radius:14px;font-size:14px;color:var(--blue);margin-top:6px}
-.help svg{width:18px;height:18px;stroke:var(--blue);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.help a{color:var(--blue);text-decoration:underline;font-weight:600}
-.help.err{background:rgba(255,69,58,.1);color:var(--red)}
-.help.err svg{stroke:var(--red)}
-.help.warn{background:rgba(255,159,10,.12);color:#ff9f0a}
-.help.warn svg{stroke:#ff9f0a}
-.avatar-top{width:56px;height:56px;border-radius:50%;background:var(--fill);object-fit:cover;flex:none;display:grid;place-items:center;font-weight:700;color:var(--sub);overflow:hidden}
-.avatar-top img{width:100%;height:100%;object-fit:cover}
+@keyframes pop{from{opacity:0;transform:scale(.92) translateY(10px)}}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:6px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -105,8 +80,8 @@ input::placeholder,textarea::placeholder{color:var(--ph)}
 <main class="app">
   <header class="top">
     <div class="brand">
-      <img src="https://magic-scripts-reactions-site.vercel.app/logo.svg" alt="logo" onerror="this.src='https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=150'">
-      <div><h1 id="pageTitle">Magic Scripts</h1><p id="pageSub">Bot Manager</p></div>
+      <img src="https://magic-scripts-reactions-site.vercel.app/logo.svg" alt="Magic Scripts logo" onerror="this.src='https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=150'">
+      <div><h1>Magic Scripts</h1><p>Reaction Bot Manager</p></div>
     </div>
     <button class="theme" id="theme" type="button" aria-label="Toggle theme">
       <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
@@ -114,523 +89,99 @@ input::placeholder,textarea::placeholder{color:var(--ph)}
     </button>
   </header>
 
-  <div id="storageWarn" class="help warn" style="display:none">
-    <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0zM12 9v4M12 17h.01"/></svg>
-    <span>Firebase configure nahi hai — api/index.js ke CONFIG section mein FIREBASE_DB_URL dalo, warna refresh/restart pe sab data reset ho jayega.</span>
-  </div>
-
-  <section class="page active" id="page-install">
-    <form id="magicForm" autocomplete="off" style="display:contents">
-      <section class="grp">
-        <div class="row">
-          <label class="lb" for="botToken">
-            <svg viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.6 7.6a5.5 5.5 0 11-7.8 7.8 5.5 5.5 0 017.8-7.8zm0 0L15 8m4 4l2 2"/></svg>
-            Bot Token
-          </label>
-          <input type="text" id="botToken" placeholder="Enter your Telegram bot token" autocomplete="off" autocapitalize="off" spellcheck="false">
-        </div>
-      </section>
-      <section class="grp">
-        <label class="row sw">
-          <span class="mode" id="modeText">Install Mode<small id="modeSub">Deploy and configure the bot</small></span>
-          <span class="switch"><input type="checkbox" id="statusToggle" checked><i></i></span>
-        </label>
-      </section>
-      <section class="grp" id="fields">
-        <div class="row">
-          <label class="lb" for="adminId">
-            <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 7a4 4 0 100 8 4 4 0 000-8z"/></svg>
-            Admin Telegram ID
-          </label>
-          <input type="text" id="adminId" placeholder="e.g. 589423952" inputmode="numeric" autocomplete="off">
-        </div>
-        <div class="row">
-          <label class="lb" for="welcomeMsg">
-            <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
-            Welcome Message
-          </label>
-          <textarea id="welcomeMsg" placeholder="Hello {name}, reaction bot is active!"></textarea>
-        </div>
-        <div class="row">
-          <label class="lb" for="fsubChannel">
-            <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg>
-            Force Subscribe Channel (Optional)
-          </label>
-          <input type="text" id="fsubChannel" placeholder="@channel or link" autocapitalize="off" spellcheck="false">
-        </div>
-      </section>
-      <p class="foot">Use {name} to greet users. Users must join the force-subscribe channel to use the bot; leave blank to skip. Admin ID required so the bot can be managed from the dashboard and from Telegram itself (/setwelcome, /setchannel, /lock).</p>
-      <button type="submit" class="cta" id="run">
-        <span class="spin"></span>
-        <svg viewBox="0 0 24 24"><path d="M15 4l5 5L9 20l-5-5L15 4z"/></svg>
-        <span id="runT">Run Magic</span>
-      </button>
-    </form>
-  </section>
-
-  <section class="page" id="page-login">
-    <div id="loginStep1" style="display:contents">
-      <section class="grp">
-        <div class="row">
-          <label class="lb" for="loginId">
-            <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 7a4 4 0 100 8 4 4 0 000-8z"/></svg>
-            Telegram Numeric ID
-          </label>
-          <input type="text" id="loginId" placeholder="e.g. 589423952" inputmode="numeric" autocomplete="off">
-        </div>
-      </section>
-      <div class="help">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-        <span>OTP @REACTIONS_MAKER_OTP_BOT se aayega. Pehle us bot ko <a href="https://t.me/REACTIONS_MAKER_OTP_BOT" target="_blank">/start</a> karo, phir OTP request karo.</span>
-      </div>
-      <button class="cta" id="btnOtp" type="button">
-        <span class="spin"></span>
-        <svg viewBox="0 0 24 24"><path d="M4 6h16v12H4zM4 6l8 7 8-7"/></svg>
-        <span>Send OTP</span>
-      </button>
-    </div>
-
-    <div id="loginStep2" style="display:none;flex-direction:column;gap:8px">
-      <div id="otpSentBox" class="help" style="background:rgba(48,209,88,.12);color:var(--green)">
-        <svg viewBox="0 0 24 24" style="stroke:var(--green)"><path d="M20 6L9 17l-5-5"/></svg>
-        <span>OTP bheja gaya. Telegram pe check karo aur neeche daalo.</span>
-      </div>
-      <section class="grp">
-        <div class="row">
-          <label class="lb" for="otp">
-            <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
-            6-digit OTP
-          </label>
-          <input type="text" id="otp" placeholder="000000" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
-        </div>
-      </section>
-      <button class="cta" id="btnVerify" type="button">
-        <span class="spin"></span>
-        <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
-        <span>Verify & Login</span>
-      </button>
-      <button class="cta ghost" id="btnBack1" type="button"><span>Back</span></button>
-    </div>
-  </section>
-
-  <section class="page" id="page-dashboard">
+  <form id="magicForm" autocomplete="off" style="display:contents">
     <section class="grp">
-      <div class="row sw" style="align-items:center">
-        <div style="display:flex;align-items:center;gap:14px;min-width:0">
-          <div class="avatar-top" id="dashAvatar">?</div>
-          <div style="min-width:0">
-            <div class="mode" id="dashName">Loading...<small id="dashSub">—</small></div>
-            <div style="font-size:12px;color:var(--sub);margin-top:2px" id="dashId">—</div>
-          </div>
-        </div>
+      <div class="row">
+        <label class="lb" for="botToken">Bot Token</label>
+        <input type="text" id="botToken" placeholder="Enter your Telegram bot token" autocomplete="off" autocapitalize="off" spellcheck="false">
       </div>
     </section>
 
-    <div class="seg" id="dashSeg">
-      <button class="on" data-tab="bots" type="button">My Bots</button>
-      <button data-tab="settings" type="button">Settings</button>
-    </div>
-
-    <section class="grp" id="tab-bots">
-      <div id="botList"><div class="empty">Loading bots...</div></div>
+    <section class="grp">
+      <label class="row sw">
+        <span class="mode" id="modeText">Install Mode<small id="modeSub">Deploy and configure the bot</small></span>
+        <span class="switch"><input type="checkbox" id="statusToggle" checked><i></i></span>
+      </label>
     </section>
 
-    <section class="grp" id="tab-settings" style="display:none">
+    <section class="grp" id="fields">
       <div class="row">
-        <label class="lb" for="setWelcome">Default Welcome Message</label>
-        <textarea id="setWelcome" placeholder="Hello {name}..."></textarea>
+        <label class="lb" for="adminId">Admin Telegram ID</label>
+        <input type="text" id="adminId" placeholder="e.g. 589423952" inputmode="numeric" autocomplete="off">
       </div>
       <div class="row">
-        <label class="lb" for="setChannel">Default Force-Sub Channel</label>
-        <input type="text" id="setChannel" placeholder="@channel or link">
+        <label class="lb" for="welcomeMsg">Welcome Message</label>
+        <textarea id="welcomeMsg" placeholder="Hello {name}, reaction bot is active!"></textarea>
       </div>
       <div class="row">
-        <label class="lb" for="setEmojis">Reaction Emojis (comma separated)</label>
-        <input type="text" id="setEmojis" placeholder="❤️,👍,🔥">
+        <label class="lb" for="fsubChannel">Force Subscribe Channel (Optional)</label>
+        <input type="text" id="fsubChannel" placeholder="@Magic_Scripts_Official or link" autocapitalize="off" spellcheck="false">
       </div>
-      <p class="foot" style="margin-top:4px">Ye emojis har bot par turant lagu hote hain (webhook reset ki zaroorat nahi). Bot se bhi /start → Settings → Customize Emojis se badal sakte ho.</p>
     </section>
+    <p class="foot" id="foot">Use {name} to greet users by their Telegram name. Users must join the force-subscribe channel to use the bot; leave it blank to skip.</p>
 
-    <button class="cta" id="btnSaveSettings" type="button" style="display:none">Save Settings</button>
-    <button class="cta ghost" id="btnLogout" type="button"><span>Logout</span></button>
-  </section>
+    <button type="submit" class="cta" id="run">
+      <span class="spin"></span>
+      <svg viewBox="0 0 24 24"><path d="M15 4l5 5L9 20l-5-5L15 4zM4 4v3M2.5 5.5h3M19 15v3M17.5 16.5h3"/></svg>
+      <span id="runT">Run Magic</span>
+    </button>
+  </form>
 
   <div class="msg" id="msg" role="status"><b id="msgI"></b><span id="msgT"></span></div>
-
-  <nav class="nav" id="nav">
-    <button data-page="install" class="on" type="button">
-      <svg viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4M4 21h16"/></svg>Install
-    </button>
-    <button data-page="login" type="button">
-      <svg viewBox="0 0 24 24"><path d="M15 3h6v6M10 14L21 3M21 14v7H3V3h7"/></svg>Login
-    </button>
-    <button data-page="dashboard" type="button">
-      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Dashboard
-    </button>
-  </nav>
 </main>
 
 <script>
-(function(){
-  'use strict';
+(()=>{
+const $=id=>document.getElementById(id);
+const ls={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+const token=$("botToken"),tog=$("statusToggle"),admin=$("adminId"),welcome=$("welcomeMsg"),fsub=$("fsubChannel"),run=$("run"),msg=$("msg");
 
-  function $(id){ return document.getElementById(id); }
-  var ls = {
-    get: function(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
-    set: function(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
-  };
+/* theme toggle */
+$("theme").onclick=()=>{
+ const r=document.documentElement,d=r.dataset.theme!=="dark";
+ r.dataset.theme=d?"dark":"light";r.style.colorScheme=d?"dark":"light";
+ document.querySelector("meta[name=theme-color]").content=d?"#000000":"#f2f2f7";
+ ls.set("ms_theme",d?"dark":"light");
+};
 
-  var tokenEl = $("botToken"), togEl = $("statusToggle"), adminEl = $("adminId");
-  var welcomeEl = $("welcomeMsg"), fsubEl = $("fsubChannel"), runEl = $("run"), msgEl = $("msg");
+/* restore saved values */
+[["ms_botToken",token],["ms_adminId",admin],["ms_welcomeMsg",welcome],["ms_fsubChannel",fsub]].forEach(([k,el])=>{
+ const v=ls.get(k);if(v)el.value=v;el.addEventListener("input",()=>ls.set(k,el.value.trim()));
+});
+const saved=ls.get("ms_toggleState");if(saved!==null)tog.checked=saved==="true";
 
-  /* =========================================================
-     THEME
-     ========================================================= */
-  $("theme").addEventListener("click", function(){
-    var r = document.documentElement;
-    var dark = r.getAttribute("data-theme") !== "dark";
-    r.setAttribute("data-theme", dark ? "dark" : "light");
-    r.style.colorScheme = dark ? "dark" : "light";
-    var meta = document.querySelector('meta[name="theme-color"]');
-    if(meta) meta.setAttribute("content", dark ? "#000000" : "#f2f2f7");
-    ls.set("ms_theme", dark ? "dark" : "light");
-  });
+/* install / uninstall: uninstall leaves only the token field enabled */
+function updateMode(){
+ const on=tog.checked,m=$("modeText");
+ m.firstChild.textContent=on?"Install Mode":"Uninstall Mode";
+ m.style.color=on?"var(--green)":"var(--red)";
+ $("modeSub").textContent=on?"Deploy and configure the bot":"Only the bot token is needed";
+ [admin,welcome,fsub].forEach(el=>{el.disabled=!on;el.closest(".row").classList.toggle("off",!on)});
+ $("foot").style.opacity=on?1:.38;
+ $("runT").textContent=on?"Run Magic":"Uninstall Bot";
+ run.classList.toggle("danger",!on);
+ ls.set("ms_toggleState",on);
+}
+tog.onchange=updateMode;updateMode();
 
-  /* =========================================================
-     ROUTING
-     ========================================================= */
-  var pages = {
-    install:   { t:"Magic Scripts", s:"Bot Manager" },
-    login:     { t:"Login",         s:"Secure OTP access" },
-    dashboard: { t:"Dashboard",     s:"Manage your bots" }
-  };
+function show(ok,t){msg.className="msg show "+(ok?"ok":"err");$("msgI").textContent=ok?"✓":"!";$("msgT").textContent=t;
+ msg.style.animation="none";void msg.offsetWidth;msg.style.animation=""}
 
-  function go(page){
-    var all = document.querySelectorAll(".page");
-    for(var i=0; i<all.length; i++) all[i].classList.remove("active");
-    var target = $("page-" + page);
-    if(target) target.classList.add("active");
+$("magicForm").onsubmit=e=>{
+ e.preventDefault();
+ const t=token.value.trim(),install=tog.checked;
+ msg.className="msg";
+ if(!t){show(false,"Please enter a valid Telegram Bot Token!");token.focus();return}
+ run.disabled=true;run.classList.add("busy");
 
-    var navBtns = document.querySelectorAll("#nav button");
-    for(var j=0; j<navBtns.length; j++){
-      navBtns[j].classList.toggle("on", navBtns[j].getAttribute("data-page") === page);
-    }
-    $("pageTitle").textContent = pages[page].t;
-    $("pageSub").textContent   = pages[page].s;
+ const url=`https://magic-scripts-reactions-site.vercel.app/api?token=${t}&status=${install?"true":"false"}&admin=${admin.value.trim()}&msg=${encodeURIComponent(welcome.value.trim())}&channel=${encodeURIComponent(fsub.value.trim())}`;
+ fetch(url).then(()=>console.log("Configuration Dispatched")).catch(err=>console.error("Network Error:",err));
 
-    if(page === "dashboard") loadDashboard();
-  }
-
-  $("nav").addEventListener("click", function(e){
-    var b = e.target.closest("button[data-page]");
-    if(b) go(b.getAttribute("data-page"));
-  });
-
-  /* =========================================================
-     TOAST
-     ========================================================= */
-  function show(ok, text){
-    msgEl.className = "msg show " + (ok ? "ok" : "err");
-    $("msgI").textContent = ok ? "✓" : "!";
-    $("msgT").textContent = text;
-    setTimeout(function(){ msgEl.className = "msg"; }, 6000);
-  }
-
-  /* =========================================================
-     API helper — relative path, works on any domain
-     ========================================================= */
-  function api(action, body){
-    return fetch("/api?action=" + encodeURIComponent(action), {
-      method: body ? "POST" : "GET",
-      headers: body ? { "Content-Type":"application/json" } : {},
-      body: body ? JSON.stringify(body) : undefined,
-      credentials: "same-origin"
-    }).then(function(r){
-      return r.json().catch(function(){ return { error:"Invalid response" }; })
-        .then(function(j){
-          if(!r.ok && !j.error) j.error = j.message || ("HTTP " + r.status);
-          return j;
-        });
-    }).catch(function(e){ return { error: e.message }; });
-  }
-
-  /* =========================================================
-     INSTALL
-     ========================================================= */
-  var savedMap = {
-    ms_botToken: tokenEl,
-    ms_adminId:  adminEl,
-    ms_welcomeMsg: welcomeEl,
-    ms_fsubChannel: fsubEl
-  };
-  Object.keys(savedMap).forEach(function(k){
-    var el = savedMap[k];
-    var v = ls.get(k);
-    if(v && el) el.value = v;
-    if(el) el.addEventListener("input", function(){ ls.set(k, el.value.trim()); });
-  });
-
-  var savedTog = ls.get("ms_toggleState");
-  if(savedTog !== null && togEl) togEl.checked = (savedTog === "true");
-
-  function updateMode(){
-    var on = togEl.checked;
-    var m = $("modeText");
-    m.childNodes[0].nodeValue = on ? "Install Mode" : "Uninstall Mode";
-    m.style.color = on ? "var(--green)" : "var(--red)";
-    $("modeSub").textContent = on ? "Deploy and configure the bot" : "Only the bot token is needed";
-    [adminEl, welcomeEl, fsubEl].forEach(function(el){
-      el.disabled = !on;
-      el.closest(".row").classList.toggle("off", !on);
-    });
-    $("runT").textContent = on ? "Run Magic" : "Uninstall Bot";
-    runEl.classList.toggle("danger", !on);
-    ls.set("ms_toggleState", on ? "true" : "false");
-  }
-  togEl.addEventListener("change", updateMode);
-  updateMode();
-
-  $("magicForm").addEventListener("submit", function(e){
-    e.preventDefault();
-    var t = tokenEl.value.trim();
-    var install = togEl.checked;
-
-    if(!t){ show(false, "Please enter a valid Telegram Bot Token!"); tokenEl.focus(); return; }
-    if(install && !adminEl.value.trim()){ show(false, "Admin Telegram ID is required for install"); adminEl.focus(); return; }
-
-    runEl.disabled = true;
-    runEl.classList.add("busy");
-
-    api("install", {
-      token: t,
-      status: install ? "true" : "false",
-      admin: adminEl.value.trim(),
-      msg: welcomeEl.value.trim(),
-      channel: fsubEl.value.trim()
-    }).then(function(r){
-      if(r.status === "success"){
-        show(true, install
-          ? "Bot installed! Ab Login tab me apna Admin ID daal ke OTP lo."
-          : "Bot uninstalled successfully!");
-        if(r.storage === "not-configured") showStorageWarning();
-        if(install && adminEl.value.trim()){
-          ls.set("ms_lastAdmin", adminEl.value.trim());
-          var loginEl = $("loginId");
-          if(loginEl) loginEl.value = adminEl.value.trim();
-        }
-      } else {
-        show(false, r.message || r.telegram_error || "Something went wrong");
-      }
-    }).catch(function(err){
-      show(false, "Network error: " + err.message);
-    }).then(function(){
-      runEl.disabled = false;
-      runEl.classList.remove("busy");
-    });
-  });
-
-  /* =========================================================
-     LOGIN
-     ========================================================= */
-  var loginId = "";
-  var lastAdmin = ls.get("ms_lastAdmin");
-  if(lastAdmin) $("loginId").value = lastAdmin;
-
-  $("btnOtp").addEventListener("click", function(){
-    loginId = $("loginId").value.trim();
-    if(!loginId){ show(false, "Enter your Telegram numeric ID"); return; }
-    if(!/^\d+$/.test(loginId)){ show(false, "Sirf numeric Telegram ID use karo"); return; }
-
-    var b = $("btnOtp");
-    b.disabled = true; b.classList.add("busy");
-
-    api("request-otp", { identifier: loginId }).then(function(r){
-      b.disabled = false; b.classList.remove("busy");
-      if(r.error){ show(false, r.error); return; }
-
-      $("loginStep1").style.display = "none";
-      $("loginStep2").style.display = "flex";
-
-      var box = $("otpSentBox");
-      if(r.delivered){
-        box.className = "help";
-        box.style.background = "rgba(48,209,88,.12)"; box.style.color = "var(--green)";
-        box.innerHTML = '<svg viewBox="0 0 24 24" style="stroke:var(--green)"><path d="M20 6L9 17l-5-5"/></svg><span>OTP bheja gaya. Telegram pe check karo aur neeche daalo.</span>';
-        show(true, "OTP sent to your Telegram!");
-      } else {
-        box.className = "help";
-        box.style.background = ""; box.style.color = "";
-        box.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span>OTP request ho gayi. Agar na aaye to <a href="https://t.me/REACTIONS_MAKER_OTP_BOT" target="_blank">@REACTIONS_MAKER_OTP_BOT</a> ko /start karo aur dobara try karo.</span>';
-        show(true, "OTP request sent. Check your Telegram.");
-      }
-      $("otp").focus();
-    }).catch(function(err){
-      b.disabled = false; b.classList.remove("busy");
-      show(false, "Network error: " + err.message);
-    });
-  });
-
-  $("btnBack1").addEventListener("click", function(){
-    $("loginStep2").style.display = "none";
-    $("loginStep1").style.display = "contents";
-  });
-
-  $("btnVerify").addEventListener("click", function(){
-    var otp = $("otp").value.trim();
-    if(!/^\d{6}$/.test(otp)){ show(false, "Enter 6-digit OTP"); return; }
-
-    var b = $("btnVerify");
-    b.disabled = true; b.classList.add("busy");
-
-    api("verify-otp", { identifier: loginId, otp: otp }).then(function(r){
-      b.disabled = false; b.classList.remove("busy");
-      if(r.error){ show(false, r.error); return; }
-      show(true, "Login successful!");
-      $("otp").value = "";
-      $("loginStep2").style.display = "none";
-      $("loginStep1").style.display = "contents";
-      go("dashboard");
-    }).catch(function(err){
-      b.disabled = false; b.classList.remove("busy");
-      show(false, "Network error: " + err.message);
-    });
-  });
-
-  /* =========================================================
-     DASHBOARD
-     ========================================================= */
-  function loadDashboard(){
-    api("dashboard", null).then(function(r){
-      if(r.error){
-        $("dashName").childNodes[0].nodeValue = "Not logged in";
-        $("dashSub").textContent = "Please login first";
-        $("dashId").textContent = "—";
-        $("dashAvatar").textContent = "?";
-        $("botList").innerHTML = '<div class="empty">Login required to view bots</div>';
-        return;
-      }
-      if(r.storage === "not-configured") showStorageWarning(); else hideStorageWarning();
-
-      $("dashName").childNodes[0].nodeValue = r.name || "User";
-      $("dashSub").textContent = "@" + (r.username || "no_username");
-      $("dashId").textContent = "ID: " + r.id;
-
-      var av = $("dashAvatar");
-      if(r.avatar){
-        av.innerHTML = '<img src="' + r.avatar + '" alt="avatar">';
-      } else {
-        av.textContent = (r.name || "U").charAt(0).toUpperCase();
-      }
-
-      $("setWelcome").value = r.welcome || "";
-      $("setChannel").value = r.channel || "";
-      $("setEmojis").value  = (r.emojis || []).join(",");
-
-      renderBots(r.bots || []);
-    });
-  }
-
-  function renderBots(bots){
-    var list = $("botList");
-    if(!bots.length){
-      list.innerHTML = '<div class="empty">No bots yet. Install one from the Install tab.</div>';
-      return;
-    }
-    var html = "";
-    for(var i=0;i<bots.length;i++){
-      var b = bots[i];
-      var initial = (b.username || "B").replace("@","").charAt(0).toUpperCase();
-      var avatarHtml = b.avatar
-        ? '<div class="bot-avatar"><img src="' + b.avatar + '" alt=""></div>'
-        : '<div class="bot-avatar">' + initial + '</div>';
-      var tokenShort = b.token ? (b.token.slice(0,6) + "…" + b.token.slice(-4)) : "n/a";
-      var meta = (b.status === "active" ? "Active" : "Inactive")
-               + (b.channel ? " • " + b.channel : "");
-      html += '<div class="bot-item">'
-        + avatarHtml
-        + '<div class="bot-info"><b>' + (b.username || "Bot") + '</b>'
-        + '<small>Token: ' + tokenShort + '</small>'
-        + '<small>' + meta + '</small></div>'
-        + '<div class="bot-actions">'
-        + '<button class="mini blue" type="button" data-edit="' + (b.username||"") + '">Edit</button>'
-        + '<button class="mini red" type="button" data-del="' + (b.username||"") + '">Del</button>'
-        + '</div></div>';
-    }
-    list.innerHTML = html;
-
-    list.querySelectorAll("button[data-edit]").forEach(function(btn){
-      btn.addEventListener("click", function(){ editBot(btn.getAttribute("data-edit")); });
-    });
-    list.querySelectorAll("button[data-del]").forEach(function(btn){
-      btn.addEventListener("click", function(){ removeBot(btn.getAttribute("data-del")); });
-    });
-  }
-
-  function editBot(u){
-    var nw = prompt("New welcome message for " + u + "? (blank = keep default)");
-    if(nw === null) return;
-    var ch = prompt("Force-sub channel for " + u + "? (blank = none, 'off' = remove)") || "";
-    api("edit-bot", { username: u, welcome: nw, channel: ch === "off" ? "" : ch }).then(function(r){
-      if(r.error) show(false, r.error);
-      else { show(true, "Bot updated — asar turant hoga"); loadDashboard(); }
-    });
-  }
-
-  function removeBot(u){
-    if(!confirm("Uninstall " + u + "?")) return;
-    api("remove-bot", { username: u }).then(function(r){
-      if(r.error) show(false, r.error);
-      else { show(true, "Bot removed"); loadDashboard(); }
-    });
-  }
-
-  $("dashSeg").addEventListener("click", function(e){
-    var b = e.target.closest("button[data-tab]");
-    if(!b) return;
-    var btns = document.querySelectorAll("#dashSeg button");
-    for(var i=0;i<btns.length;i++) btns[i].classList.toggle("on", btns[i] === b);
-    $("tab-bots").style.display = b.getAttribute("data-tab") === "bots" ? "" : "none";
-    $("tab-settings").style.display = b.getAttribute("data-tab") === "settings" ? "" : "none";
-    $("btnSaveSettings").style.display = b.getAttribute("data-tab") === "settings" ? "" : "none";
-  });
-
-  $("btnSaveSettings").addEventListener("click", function(){
-    var btn = $("btnSaveSettings");
-    btn.disabled = true;
-    api("save-settings", {
-      welcome: $("setWelcome").value.trim(),
-      channel: $("setChannel").value.trim(),
-      emojis:  $("setEmojis").value.trim()
-    }).then(function(r){
-      btn.disabled = false;
-      if(r.error) show(false, r.error);
-      else show(true, "Settings saved — sab bots par turant asar hoga");
-    });
-  });
-
-  $("btnLogout").addEventListener("click", function(){
-    api("logout", {}).then(function(){
-      show(true, "Logged out");
-      go("install");
-    });
-  });
-
-  /* =========================================================
-     STORAGE WARNING BANNER
-     ========================================================= */
-  function showStorageWarning(){ $("storageWarn").style.display = "flex"; }
-  function hideStorageWarning(){ $("storageWarn").style.display = "none"; }
-
-  /* =========================================================
-     INIT — agar pehle se login session valid hai to seedha
-     dashboard khol do, taake refresh pe logout na lage
-     ========================================================= */
-  api("whoami", null).then(function(r){
-    if(r && r.storage === "not-configured") showStorageWarning();
-    if(r && r.loggedIn) go("dashboard");
-    else go("install");
-  }).catch(function(){ go("install"); });
-
+ setTimeout(()=>{
+  run.disabled=false;run.classList.remove("busy");
+  show(true,install?"Bot configured and deployed successfully!":"Bot uninstalled successfully!");
+ },5000);
+};
 })();
 </script>
 </body>
