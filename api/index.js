@@ -238,37 +238,38 @@ app.all('/api', async (req, res) => {
   }
 
   /* ─────────── REQUEST OTP (install check NAHI, bas OTP bot /start) ─────────── */
-  if(action === "request-otp"){
-    const {identifier} = req.body || {};
-    if(!identifier) return res.status(400).json({error:"Telegram numeric ID daalo"});
+if(action === "request-otp"){
+  const {identifier} = req.body || {};
+  if(!identifier) return res.status(400).json({error:"Telegram numeric ID daalo"});
 
-    const userId = String(identifier).replace("@","").trim();
-    if(!/^\d+$/.test(userId)){
-      return res.status(400).json({error:"Sirf numeric Telegram ID use karo"});
-    }
-
-    /* OTP banao */
-    const otp = Math.floor(100000 + Math.random()*900000).toString();
-    store.otps.set(userId, {otp, exp: Date.now() + OTP_TTL});
-
-    /* OTP BOT se bhejo (install check nahi) */
-    const sent = await tg(OTP_BOT_TOKEN,'sendMessage',{
-      chat_id: userId,
-      text: `🔐 Dashboard Login OTP\n\nCode: ${otp}\n\nExpires in 5 minutes. Do not share.`,
-      parse_mode: 'HTML'
-    });
-
-    if(!sent.ok){
-      /* user ne OTP bot start nahi kiya */
-      return res.status(403).json({
-        error:`OTP nahi bhej paya. Pehle @${OTP_BOT_USERNAME} ko Telegram pe /start karo, phir dobara try karo.`,
-        needStart: true,
-        botUsername: OTP_BOT_USERNAME
-      });
-    }
-
-    return res.json({ok:true, message:"OTP Telegram pe bheja gaya"});
+  const userId = String(identifier).replace("@","").trim();
+  if(!/^\d+$/.test(userId)){
+    return res.status(400).json({error:"Sirf numeric Telegram ID use karo"});
   }
+
+  /* OTP banao */
+  const otp = Math.floor(100000 + Math.random()*900000).toString();
+  store.otps.set(userId, {otp, exp: Date.now() + OTP_TTL});
+
+  /* OTP BOT se bhejo (install check nahi) */
+  const sent = await tg(OTP_BOT_TOKEN,'sendMessage',{
+    chat_id: userId,
+    text: `🔐 Dashboard Login OTP\n\nCode: ${otp}\n\nExpires in 5 minutes. Do not share.`,
+    parse_mode: 'HTML'
+  });
+
+  /* Telegram 403 de sakta hai agar user ne bot start nahi kiya.
+     Lekin hum frontend ko error nahi denge — bas delivered flag bhejenge. */
+  const delivered = !!(sent && sent.ok);
+
+  return res.json({
+    ok: true,
+    delivered: delivered,
+    message: delivered
+      ? "OTP Telegram pe bheja gaya"
+      : "OTP request process ho gayi. Agar OTP na aaye to @" + OTP_BOT_USERNAME + " ko /start karo."
+  });
+}
 
   /* ─────────── VERIFY OTP ─────────── */
   if(action === "verify-otp"){
