@@ -5,101 +5,99 @@ const app = express();
 app.use(express.json());
 
 /* ═══════════════════════════════════════════════════════════
-   CONFIG (sab Vercel Environment Variables se aayega)
+   CONFIG — bas yahi hissa khud update karna hai, baqi kuch nahi
    ═══════════════════════════════════════════════════════════ */
+const FIREBASE_DB_URL = "https://magic-scripts-reactions-default-rtdb.firebaseio.com/";          // e.g. "https://magic-scripts-reactions-default-rtdb.firebaseio.com"  (Hosting domain NAHI — Realtime Database ka URL)
+const SYSTEM_BOT_TOKEN = "9161977187:AAH2hO6URWCqcxNxSwFdHuUVNacvh-UguuA";          // log bot ka token (optional — blank chhor sakte ho)
+const LOG_CHANNEL_ID = "-1005685023335";            // log channel ID (optional)
+const OTP_BOT_TOKEN = "9036197151:AAFIqNhe9jwHXMeaGTr62lg-CzGc7eiFoic";             // @REACTIONS_MAKER_OTP_BOT ka token
+const OTP_BOT_USERNAME = "REACTIONS_MAKER_OTP_BOT";
+/* ═══════════════════════════════════════════════════════════ */
+
 const DEVELOPER = "@Magic\\_Scripts";
 const DEVELOPER_PLAIN = "@Magic_Scripts";
-const LOG_CHANNEL_ID = "-1005685023335";
-const SYSTEM_BOT_TOKEN = "9161977187:AAHiFEyM35FSjsQw-3_d72xr2d-JYzimUOg";
-const OTP_BOT_TOKEN = "9036197151:AAEKYiUZGk20Qban_Z3aUznPrz4AQCZ9ihY";
-const OTP_BOT_USERNAME = "REACTIONS_MAKER_OTP_BOT";
+const DEFAULT_EMOJIS = ["❤️","👍","🔥","🥰","👏","😁,"🤔","🎉","🤩","👌","🕊️","🤡","😍","❤️‍🔥","💯","💋","😈","🙈","😇","🤝","✍️","🤗","🫡","🆒","💘","🙉","🦄","😘","😎","⚡","🏆","💔"];
 
-const DEFAULT_EMOJIS = ["❤️", "👍", "🔥", "🥰", "👏", "😍", "💯", "⚡", "💋", "🏆", "❤️‍🔥", "🤝", "😎", "😘", "🆒", "💘", "🤗", "🫡", "👌", "🤩", "🎉", "🕊️", "🦄"];
-
-const OTP_TTL = 5 * 60;          // seconds
-const SESSION_TTL = 30 * 24 * 60 * 60; // 30 din
+const OTP_TTL_MS = 5 * 60 * 1000;
+const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 din
 
 /* ═══════════════════════════════════════════════════════════
-   PERSISTENT STORE (Upstash Redis REST API — koi SDK nahi chahiye)
-   Agar env vars set nahi hain to in-memory fallback chalega,
-   lekin wo Vercel restart/cold-start par reset ho jayega — isliye
-   production ke liye UPSTASH_REDIS_REST_URL aur
-   UPSTASH_REDIS_REST_TOKEN zaroor set karein.
+   FIREBASE STORAGE — sab kuch ek hi "data.json" node mein
+   { users:{}, sessions:{}, otps:{}, bots:{} }
    ═══════════════════════════════════════════════════════════ */
-const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL || "";
-const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || "";
-const hasRedis = !!(REDIS_URL && REDIS_TOKEN);
-
-const mem = new Map(); // fallback only
-
-async function redisCmd(parts) {
-  const url = REDIS_URL + "/" + parts.map(p => encodeURIComponent(p)).join("/");
-  const r = await fetch(url, { headers: { Authorization: `Bearer ${REDIS_TOKEN}` } });
-  const j = await r.json();
-  return j.result;
+function blankDB() { return { users: {}, sessions: {}, otps: {}, bots: {} }; }
+function normalizeDB(j) {
+  if (!j || typeof j !== 'object') return blankDB();
+  return { users: j.users || {}, sessions: j.sessions || {}, otps: j.otps || {}, bots: j.bots || {} };
 }
 
-async function rSet(key, value, exSeconds) {
-  if (hasRedis) {
-    const parts = exSeconds ? ["set", key, value, "EX", String(exSeconds)] : ["set", key, value];
-    await redisCmd(parts);
-  } else {
-    mem.set(key, { v: value, exp: exSeconds ? Date.now() + exSeconds * 1000 : 0 });
+let memDB = null; // sirf fallback jab tak FIREBASE_DB_URL na dala ho — redeploy pe reset ho jata hai
+
+async function loadDB() {
+  if (!FIREBASE_DB_URL) {
+    if (!memDB) memDB = blankDB();
+    return memDB;
+  }
+  try {
+    const r = await fetch(`${FIREBASE_DB_URL}/data.json`);
+    const j = await r.json();
+    return normalizeDB(j);
+  } catch (e) {
+    return blankDB();
   }
 }
-async function rGet(key) {
-  if (hasRedis) return await redisCmd(["get", key]);
-  const e = mem.get(key);
-  if (!e) return null;
-  if (e.exp && e.exp < Date.now()) { mem.delete(key); return null; }
-  return e.v;
+async function saveDB(db) {
+  if (!FIREBASE_DB_URL) { memDB = db; return; }
+  try {
+    await fetch(`${FIREBASE_DB_URL}/data.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(db)
+    });
+  } catch (e) {}
 }
-async function rDel(key) {
-  if (hasRedis) return await redisCmd(["del", key]);
-  mem.delete(key);
-}
+function storageStatus() { return FIREBASE_DB_URL ? "firebase" : "not-configured"; }
 
 /* ═══════════════════════════════════════════════════════════
-   USER / BOT DATA HELPERS
+   DATA HELPERS (sab sync — db ek baar load ho chuka hota hai)
    ═══════════════════════════════════════════════════════════ */
-async function getUser(id) {
+function getUserFromDB(db, id) {
   const key = String(id);
-  const raw = await rGet(`user:${key}`);
-  if (raw) {
-    try { return JSON.parse(raw); } catch (e) {}
-  }
+  if (db.users[key]) return db.users[key];
   return {
     id: key, name: "User", username: "", avatar: "",
     welcome: "Hello {name}, reaction bot is active!",
     channel: "", emojis: DEFAULT_EMOJIS.slice(), bots: []
   };
 }
-async function saveUser(u) {
-  await rSet(`user:${u.id}`, JSON.stringify(u)); // permanent, no TTL
-}
-async function setBotOwner(token, adminId) { await rSet(`bot:${token}`, String(adminId)); }
-async function getBotOwner(token) { return await rGet(`bot:${token}`); }
+function saveUserToDB(db, u) { db.users[u.id] = u; }
+function setBotOwnerInDB(db, token, adminId) { db.bots[token] = String(adminId); }
+function getBotOwnerFromDB(db, token) { return db.bots[token] || null; }
+function removeBotOwnerFromDB(db, token) { delete db.bots[token]; }
 
-/* ═══════════════════════════════════════════════════════════
-   SESSIONS / OTP
-   ═══════════════════════════════════════════════════════════ */
-async function newSession(userId) {
+function newSessionInDB(db, userId) {
   const id = Math.random().toString(36).slice(2) + Date.now().toString(36);
-  await rSet(`sess:${id}`, String(userId), SESSION_TTL);
+  db.sessions[id] = { userId: String(userId), exp: Date.now() + SESSION_TTL_MS };
   return id;
 }
-async function getSession(req) {
+function getSessionUserFromDB(db, req) {
   const c = parseCookies(req);
   if (!c.session) return null;
-  return await rGet(`sess:${c.session}`);
+  const s = db.sessions[c.session];
+  if (!s || !s.exp || s.exp < Date.now()) return null;
+  return s.userId;
 }
-async function destroySession(req) {
+function destroySessionInDB(db, req) {
   const c = parseCookies(req);
-  if (c.session) await rDel(`sess:${c.session}`);
+  if (c.session) delete db.sessions[c.session];
 }
-async function setOtp(userId, otp) { await rSet(`otp:${userId}`, otp, OTP_TTL); }
-async function getOtp(userId) { return await rGet(`otp:${userId}`); }
-async function delOtp(userId) { await rDel(`otp:${userId}`); }
+function setOtpInDB(db, userId, otp) { db.otps[userId] = { otp, exp: Date.now() + OTP_TTL_MS }; }
+function getOtpFromDB(db, userId) {
+  const o = db.otps[userId];
+  if (!o || !o.exp || o.exp < Date.now()) return null;
+  return o.otp;
+}
+function delOtpInDB(db, userId) { delete db.otps[userId]; }
 
 /* ═══════════════════════════════════════════════════════════
    TELEGRAM HELPERS
@@ -160,7 +158,7 @@ function actionOf(req) {
 function merge(req) { return Object.assign({}, req.query, req.body || {}); }
 
 function setSessionCookie(res, sid) {
-  res.setHeader('Set-Cookie', `session=${sid}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_TTL}`);
+  res.setHeader('Set-Cookie', `session=${sid}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_TTL_MS / 1000}`);
 }
 function clearSessionCookie(res) {
   res.setHeader('Set-Cookie', 'session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0');
@@ -170,6 +168,7 @@ function clearSessionCookie(res) {
    MAIN API ROUTER
    ═══════════════════════════════════════════════════════════ */
 app.all('/api', async (req, res) => {
+  const db = await loadDB();
   const action = actionOf(req);
 
   /* ─────────── INSTALL ─────────── */
@@ -196,13 +195,13 @@ app.all('/api', async (req, res) => {
       if (!adminId) return res.status(400).json({ status: "error", message: "Admin Telegram ID required" });
 
       const domain = req.headers['x-forwarded-host'] || req.headers.host;
-      // Webhook URL ab sirf token carry karta hai — emojis/welcome/channel
-      // har request par live Redis se check hote hain, isliye settings
-      // badalne par webhook dobara set karne ki zaroorat nahi.
+      // Webhook sirf token carry karta hai — emojis/welcome/channel har request
+      // par live DB se check hote hain, isliye settings badalne par webhook
+      // dobara set karne ki zaroorat nahi.
       const webhookUrl = `https://${domain}/api/webhook?token=${token}`;
       const data = await tg(token, 'setWebhook', { url: webhookUrl });
 
-      const u = await getUser(String(adminId));
+      const u = getUserFromDB(db, adminId);
       u.name = userFirstName;
       u.username = userPublicUsername.replace("@", "");
       if (msgTxt) u.welcome = msgTxt;
@@ -217,23 +216,25 @@ app.all('/api', async (req, res) => {
       } else {
         u.bots.push({ username: botUsername, token, tgId: botTgId, status: "active", channel: "", welcome: "" });
       }
-      await saveUser(u);
-      await setBotOwner(token, adminId);
+      saveUserToDB(db, u);
+      setBotOwnerInDB(db, token, adminId);
+      await saveDB(db);
 
       if (SYSTEM_BOT_TOKEN && LOG_CHANNEL_ID) {
         tg(SYSTEM_BOT_TOKEN, 'sendMessage', { chat_id: LOG_CHANNEL_ID, text: `New install: ${botUsername} by ${adminId}` }).catch(() => {});
       }
 
-      if (data.ok) return res.json({ status: "success", message: "Bot installed successfully!", bot: botUsername, developer: DEVELOPER_PLAIN, adminId, storage: hasRedis ? "persistent" : "memory" });
+      if (data.ok) return res.json({ status: "success", message: "Bot installed successfully!", bot: botUsername, developer: DEVELOPER_PLAIN, adminId, storage: storageStatus() });
       return res.status(400).json({ status: "error", telegram_error: data.description || "Webhook failed" });
     } else {
       const data = await tg(token, 'deleteWebhook', {});
       if (adminId) {
-        const u = await getUser(String(adminId));
+        const u = getUserFromDB(db, adminId);
         u.bots = u.bots.filter(b => b.username !== botUsername);
-        await saveUser(u);
+        saveUserToDB(db, u);
       }
-      await rDel(`bot:${token}`);
+      removeBotOwnerFromDB(db, token);
+      await saveDB(db);
       if (data.ok) return res.json({ status: "success", message: "Bot uninstalled!" });
       return res.status(400).json({ status: "error", telegram_error: data.description });
     }
@@ -245,10 +246,11 @@ app.all('/api', async (req, res) => {
     if (!identifier) return res.status(400).json({ error: "Telegram numeric ID daalo" });
     const userId = String(identifier).replace("@", "").trim();
     if (!/^\d+$/.test(userId)) return res.status(400).json({ error: "Sirf numeric Telegram ID use karo" });
-    if (!OTP_BOT_TOKEN) return res.status(500).json({ error: "OTP bot configure nahi hai (OTP_BOT_TOKEN missing)" });
+    if (!OTP_BOT_TOKEN) return res.status(500).json({ error: "OTP bot configure nahi hai (OTP_BOT_TOKEN khali hai, CONFIG section mein dalo)" });
 
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    await setOtp(userId, otp);
+    setOtpInDB(db, userId, otp);
+    await saveDB(db);
 
     const sent = await tg(OTP_BOT_TOKEN, 'sendMessage', {
       chat_id: userId,
@@ -267,27 +269,28 @@ app.all('/api', async (req, res) => {
     const userId = String(identifier || "").replace("@", "").trim();
     if (!/^\d+$/.test(userId)) return res.status(400).json({ error: "Numeric ID required" });
 
-    const real = await getOtp(userId);
+    const real = getOtpFromDB(db, userId);
     if (!real) return res.status(401).json({ error: "OTP expire ho gaya, dobara bhejo" });
     if (real !== String(otp)) return res.status(401).json({ error: "OTP galat" });
 
-    await delOtp(userId);
-    const sid = await newSession(userId);
+    delOtpInDB(db, userId);
+    const sid = newSessionInDB(db, userId);
+    await saveDB(db);
     setSessionCookie(res, sid);
     return res.json({ ok: true, message: "Login successful" });
   }
 
-  /* ─────────── SESSION CHECK (silent, front-end init ke liye) ─────────── */
+  /* ─────────── SESSION CHECK (front-end init ke liye) ─────────── */
   if (action === "whoami") {
-    const userId = await getSession(req);
-    return res.json({ loggedIn: !!userId });
+    const userId = getSessionUserFromDB(db, req);
+    return res.json({ loggedIn: !!userId, storage: storageStatus() });
   }
 
   /* ─────────── DASHBOARD ─────────── */
   if (action === "dashboard") {
-    const userId = await getSession(req);
+    const userId = getSessionUserFromDB(db, req);
     if (!userId) return res.status(401).json({ error: "Login required" });
-    const u = await getUser(userId);
+    const u = getUserFromDB(db, userId);
 
     if (!u.avatar && u.bots.length) {
       for (const b of u.bots) {
@@ -312,54 +315,59 @@ app.all('/api', async (req, res) => {
       return { ...b, avatar: botAvatar };
     }));
 
-    await saveUser(u);
+    saveUserToDB(db, u);
+    await saveDB(db);
     return res.json({
       id: userId, name: u.name, username: u.username, avatar: u.avatar || "",
       welcome: u.welcome, channel: u.channel, emojis: u.emojis, bots,
-      storage: hasRedis ? "persistent" : "memory"
+      storage: storageStatus()
     });
   }
 
   /* ─────────── EDIT BOT (per-bot welcome/channel override) ─────────── */
   if (action === "edit-bot") {
-    const userId = await getSession(req); if (!userId) return res.status(401).json({ error: "Login required" });
+    const userId = getSessionUserFromDB(db, req); if (!userId) return res.status(401).json({ error: "Login required" });
     const { username, welcome, channel } = req.body || {};
-    const u = await getUser(userId);
+    const u = getUserFromDB(db, userId);
     const bot = u.bots.find(b => b.username === username);
     if (!bot) return res.status(404).json({ error: "Bot not found" });
     if (typeof welcome === "string") bot.welcome = welcome;
     if (typeof channel === "string") bot.channel = channel;
-    await saveUser(u); // koi webhook reset nahi chahiye — agli request se hi asar hoga
+    saveUserToDB(db, u);
+    await saveDB(db); // koi webhook reset nahi chahiye — agli request se hi asar hoga
     return res.json({ ok: true });
   }
 
   /* ─────────── REMOVE BOT ─────────── */
   if (action === "remove-bot") {
-    const userId = await getSession(req); if (!userId) return res.status(401).json({ error: "Login required" });
+    const userId = getSessionUserFromDB(db, req); if (!userId) return res.status(401).json({ error: "Login required" });
     const { username } = req.body || {};
-    const u = await getUser(userId);
+    const u = getUserFromDB(db, userId);
     const bot = u.bots.find(b => b.username === username);
-    if (bot) { await tg(bot.token, 'deleteWebhook', {}); await rDel(`bot:${bot.token}`); }
+    if (bot) { await tg(bot.token, 'deleteWebhook', {}); removeBotOwnerFromDB(db, bot.token); }
     u.bots = u.bots.filter(b => b.username !== username);
-    await saveUser(u);
+    saveUserToDB(db, u);
+    await saveDB(db);
     return res.json({ ok: true });
   }
 
   /* ─────────── SAVE SETTINGS (global defaults + emojis) ─────────── */
   if (action === "save-settings") {
-    const userId = await getSession(req); if (!userId) return res.status(401).json({ error: "Login required" });
+    const userId = getSessionUserFromDB(db, req); if (!userId) return res.status(401).json({ error: "Login required" });
     const { welcome, channel, emojis } = req.body || {};
-    const u = await getUser(userId);
+    const u = getUserFromDB(db, userId);
     if (typeof welcome === "string") u.welcome = welcome;
     if (typeof channel === "string") u.channel = channel;
     if (typeof emojis === "string") u.emojis = emojis.split(",").map(x => x.trim()).filter(Boolean);
-    await saveUser(u); // sab bots par turant asar — webhook URL yahan involved hi nahi
+    saveUserToDB(db, u);
+    await saveDB(db); // sab bots par turant asar — webhook URL yahan involved hi nahi
     return res.json({ ok: true });
   }
 
   /* ─────────── LOGOUT ─────────── */
   if (action === "logout") {
-    await destroySession(req);
+    destroySessionInDB(db, req);
+    await saveDB(db);
     clearSessionCookie(res);
     return res.json({ ok: true });
   }
@@ -368,22 +376,30 @@ app.all('/api', async (req, res) => {
 });
 
 /* ═══════════════════════════════════════════════════════════
-   WEBHOOK — settings ab URL se nahi, Redis se live load hoti hain
+   WEBHOOK — settings ab URL se nahi, DB se live load hoti hain
    ═══════════════════════════════════════════════════════════ */
 app.post('/api/webhook', async (req, res) => {
   const { token } = req.query;
   const update = req.body;
   if (!token) return res.sendStatus(200);
 
-  const adminId = await getBotOwner(token);
+  const db = await loadDB();
+  let dirty = false;
+
+  const adminId = getBotOwnerFromDB(db, token);
   let u = null, botEntry = null;
   if (adminId) {
-    u = await getUser(adminId);
+    u = getUserFromDB(db, adminId);
     botEntry = u.bots.find(b => b.token === token) || null;
   }
   const activeEmojis = (u && u.emojis && u.emojis.length) ? u.emojis : DEFAULT_EMOJIS;
   const welcomeMsg = (botEntry && botEntry.welcome) || (u && u.welcome) || "Hello {name}, reaction bot is active!";
   const fsubChannel = (botEntry && botEntry.channel) || (u && u.channel) || "";
+
+  async function finish() {
+    if (dirty) await saveDB(db);
+    return res.sendStatus(200);
+  }
 
   if (update.channel_post) {
     const p = update.channel_post;
@@ -392,7 +408,7 @@ app.post('/api/webhook', async (req, res) => {
       chat_id: p.chat.id, message_id: p.message_id,
       reaction: JSON.stringify([{ type: "emoji", emoji: e }]), is_big: true
     });
-    return res.sendStatus(200);
+    return finish();
   }
 
   if (update.message) {
@@ -406,7 +422,7 @@ app.post('/api/webhook', async (req, res) => {
         chat_id: chatId, message_id: msgId,
         reaction: JSON.stringify([{ type: "emoji", emoji: e }])
       });
-      return res.sendStatus(200);
+      return finish();
     }
 
     if (type === 'private') {
@@ -424,23 +440,22 @@ app.post('/api/webhook', async (req, res) => {
               [{ text: "🔄 Refresh", callback_data: payload ? `check_${payload}` : "check_main" }]
             ] }
           });
-          return res.sendStatus(200);
+          return finish();
         }
       }
 
-      /* Owner-only text commands: edit seedha bot se */
       if (isOwner && text.startsWith('/setwelcome ') && u && botEntry) {
         botEntry.welcome = text.slice('/setwelcome '.length).trim();
-        await saveUser(u);
+        saveUserToDB(db, u); dirty = true;
         await tg(token, 'sendMessage', { chat_id: chatId, text: "✅ Welcome message updated for this bot." });
-        return res.sendStatus(200);
+        return finish();
       }
       if (isOwner && text.startsWith('/setchannel') && u && botEntry) {
         const val = text.replace('/setchannel', '').trim();
         botEntry.channel = (val.toLowerCase() === 'off' || val === '') ? "" : val;
-        await saveUser(u);
+        saveUserToDB(db, u); dirty = true;
         await tg(token, 'sendMessage', { chat_id: chatId, text: botEntry.channel ? `✅ Force-subscribe set to ${botEntry.channel}` : "✅ Force-subscribe removed." });
-        return res.sendStatus(200);
+        return finish();
       }
 
       if (text.startsWith('/start')) {
@@ -463,7 +478,7 @@ app.post('/api/webhook', async (req, res) => {
 
         if (u) {
           const av = await fetchAvatar(token, adminId);
-          if (av) { u.avatar = av; await saveUser(u); }
+          if (av) { u.avatar = av; saveUserToDB(db, u); dirty = true; }
         }
 
         if (args.length > 1) {
@@ -475,7 +490,7 @@ app.post('/api/webhook', async (req, res) => {
                 chat_id: chatId, text: `🎉 LINK UNLOCKED!\n\nAccess your content: ${url}`,
                 disable_web_page_preview: true
               });
-              return res.sendStatus(200);
+              return finish();
             }
           } catch (e) {}
         }
@@ -494,7 +509,7 @@ app.post('/api/webhook', async (req, res) => {
         const parts = text.split(" ");
         if (parts.length < 2) {
           await tg(token, 'sendMessage', { chat_id: chatId, text: `❌ Format: /lock <URL>` });
-          return res.sendStatus(200);
+          return finish();
         }
         const encoded = Buffer.from(parts[1]).toString('base64');
         const me = await tg(token, 'getMe', {});
@@ -504,7 +519,7 @@ app.post('/api/webhook', async (req, res) => {
         });
       }
     }
-    return res.sendStatus(200);
+    return finish();
   }
 
   if (update.callback_query) {
@@ -534,7 +549,7 @@ app.post('/api/webhook', async (req, res) => {
       } else {
         await tg(token, 'answerCallbackQuery', { callback_query_id: cb.id, text: "❌ Join our channel first!", show_alert: true });
       }
-      return res.sendStatus(200);
+      return finish();
     }
 
     if (data === 'bot_settings') {
@@ -549,11 +564,11 @@ app.post('/api/webhook', async (req, res) => {
     if (data === 'cust_emojis' || data.startsWith('tgl_')) {
       if (!isOwner) {
         await tg(token, 'answerCallbackQuery', { callback_query_id: cb.id, text: "⚠️ Only the bot owner can customize emojis.", show_alert: true });
-        return res.sendStatus(200);
+        return finish();
       }
       if (!u) {
         await tg(token, 'answerCallbackQuery', { callback_query_id: cb.id, text: "⚠️ Settings unavailable.", show_alert: true });
-        return res.sendStatus(200);
+        return finish();
       }
 
       if (data.startsWith('tgl_')) {
@@ -563,7 +578,7 @@ app.post('/api/webhook', async (req, res) => {
           let cur = (u.emojis && u.emojis.length) ? u.emojis.slice() : DEFAULT_EMOJIS.slice();
           cur = cur.includes(emo) ? cur.filter(e => e !== emo) : [...cur, emo];
           u.emojis = cur;
-          await saveUser(u); // sab bots par turant asar
+          saveUserToDB(db, u); dirty = true; // sab bots par turant asar
         }
       }
 
@@ -580,7 +595,7 @@ app.post('/api/webhook', async (req, res) => {
     }
 
     if (data === 'sys_info') {
-      await edit(`ℹ️ System Info\n\nEngine: Vercel Serverless\nStorage: ${hasRedis ? "Persistent (Redis)" : "⚠️ Memory only (not configured)"}\nDeveloper: ${DEVELOPER}`,
+      await edit(`ℹ️ System Info\n\nEngine: Vercel Serverless\nStorage: ${FIREBASE_DB_URL ? "Firebase (persistent)" : "⚠️ Not configured — CONFIG mein FIREBASE_DB_URL dalo"}\nDeveloper: ${DEVELOPER}`,
         [[{ text: "🔙 Back", callback_data: "bot_settings" }]]);
     }
 
@@ -596,7 +611,7 @@ app.post('/api/webhook', async (req, res) => {
     await tg(token, 'answerCallbackQuery', { callback_query_id: cb.id });
   }
 
-  res.sendStatus(200);
+  return finish();
 });
 
 module.exports = app;
