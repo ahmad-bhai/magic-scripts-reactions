@@ -24,7 +24,6 @@ body{min-height:100dvh;transition:background-color .4s}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .app{max-width:430px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 32px);display:flex;flex-direction:column;gap:8px}
 .app>*{animation:rise .6s var(--spring) both}
-.app>*:nth-child(2){animation-delay:.05s}.app>*:nth-child(3){animation-delay:.1s}.app>*:nth-child(4){animation-delay:.15s}.app>*:nth-child(5){animation-delay:.2s}.app>*:nth-child(6){animation-delay:.25s}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}}
 .top{display:flex;justify-content:space-between;align-items:center;padding:6px 4px 10px}
 .brand{display:flex;align-items:center;gap:14px}
@@ -45,7 +44,7 @@ h1{font-size:26px;font-weight:700;letter-spacing:.3px;line-height:1.1}
 .lb{font-size:13px;font-weight:500;color:var(--sub)}
 .mode{font-size:17px;font-weight:600;transition:color .3s}
 .mode small{display:block;font-size:13px;font-weight:400;color:var(--sub);margin-top:2px}
-input[type=text],input[type=number],textarea{width:100%;background:none;border:0;outline:0;color:var(--text);font:inherit;font-size:17px;padding:2px 0;resize:none}
+input[type=text],textarea{width:100%;background:none;border:0;outline:0;color:var(--text);font:inherit;font-size:17px;padding:2px 0;resize:none}
 textarea{height:72px;line-height:1.35}
 input::placeholder,textarea::placeholder{color:var(--ph)}
 .row:focus-within .lb{color:var(--blue)}
@@ -57,8 +56,6 @@ input::placeholder,textarea::placeholder{color:var(--ph)}
 .switch i::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.3);transition:transform .4s var(--spring)}
 .switch input:checked+i{background:var(--green)}
 .switch input:checked+i::after{transform:translateX(20px)}
-.switch input:active+i::after{width:31px}
-.switch input:checked:active+i::after{transform:translateX(16px)}
 .cta{width:100%;margin-top:6px;padding:17px;border-radius:16px;background:var(--blue);color:#fff;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .2s var(--spring),opacity .2s,background .3s}
 .cta:active{transform:scale(.97)}.cta:disabled{opacity:.6;cursor:wait}
 .cta.danger{background:var(--red)}
@@ -153,11 +150,11 @@ input::placeholder,textarea::placeholder{color:var(--ph)}
     <div id="loginStep1" style="display:contents">
       <section class="grp">
         <div class="row">
-          <label class="lb" for="loginId">Telegram ID or @username</label>
-          <input type="text" id="loginId" placeholder="e.g. 589423952 or @username" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <label class="lb" for="loginId">Telegram Numeric ID</label>
+          <input type="text" id="loginId" placeholder="e.g. 589423952" inputmode="numeric" autocomplete="off">
         </div>
       </section>
-      <p class="foot">We'll send a 6-digit OTP to your Telegram. Make sure you've started our bot first.</p>
+      <p class="foot">OTP usi bot se aayega jo aapne Install tab me install kiya hai. Pehle install karo, phir login.</p>
       <button class="cta" id="btnOtp">
         <span class="spin"></span>
         <svg viewBox="0 0 24 24"><path d="M4 6h16v12H4zM4 6l8 7 8-7"/></svg>
@@ -220,7 +217,6 @@ input::placeholder,textarea::placeholder{color:var(--ph)}
 
   <div class="msg" id="msg" role="status"><b id="msgI"></b><span id="msgT"></span></div>
 
-  <!-- ═══════════ NAV ═══════════ -->
   <nav class="nav" id="nav">
     <button data-page="install" class="on">
       <svg viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4M4 21h16"/></svg>Install
@@ -240,7 +236,7 @@ const $=id=>document.getElementById(id);
 const ls={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
 const token=$("botToken"),tog=$("statusToggle"),admin=$("adminId"),welcome=$("welcomeMsg"),fsub=$("fsubChannel"),run=$("run"),msg=$("msg");
 
-/* ═══ Theme ═══ */
+/* ═══ THEME ═══ */
 $("theme").onclick=()=>{
  const r=document.documentElement,d=r.dataset.theme!=="dark";
  r.dataset.theme=d?"dark":"light";r.style.colorScheme=d?"dark":"light";
@@ -248,7 +244,7 @@ $("theme").onclick=()=>{
  ls.set("ms_theme",d?"dark":"light");
 };
 
-/* ═══ Page routing ═══ */
+/* ═══ ROUTING ═══ */
 const pages={install:{t:"Magic Scripts",s:"Bot Manager"},login:{t:"Login",s:"Secure OTP access"},dashboard:{t:"Dashboard",s:"Manage your bots"}};
 function go(page){
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
@@ -259,23 +255,27 @@ function go(page){
 }
 $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dataset.page)};
 
-/* ═══ Toast ═══ */
+/* ═══ TOAST ═══ */
 function show(ok,t){
  msg.className="msg show "+(ok?"ok":"err");$("msgI").textContent=ok?"✓":"!";
  $("msgT").textContent=t;
  msg.style.animation="none";void msg.offsetWidth;msg.style.animation="";
- setTimeout(()=>msg.className="msg",4000);
+ setTimeout(()=>msg.className="msg",5000);
 }
 
-/* ═══ API helper ═══ */
+/* ═══ API ═══ */
 const api=(action,body)=>fetch(`/api?action=${action}`,{
  method:body?"POST":"GET",
  headers:body?{"Content-Type":"application/json"}:{},
  body:body?JSON.stringify(body):undefined,
  credentials:"include"
-}).then(r=>r.json()).catch(e=>({error:e.message}));
+}).then(async r=>{
+ const j=await r.json().catch(()=>({error:"Invalid response"}));
+ if(!r.ok && !j.error) j.error=j.message||"Request failed";
+ return j;
+}).catch(e=>({error:e.message}));
 
-/* ═══ INSTALL / UNINSTALL ═══ */
+/* ═══ INSTALL ═══ */
 [["ms_botToken",token],["ms_adminId",admin],["ms_welcomeMsg",welcome],["ms_fsubChannel",fsub]].forEach(([k,el])=>{
  const v=ls.get(k);if(v)el.value=v;el.addEventListener("input",()=>ls.set(k,el.value.trim()));
 });
@@ -298,7 +298,9 @@ $("magicForm").onsubmit=async e=>{
  e.preventDefault();
  const t=token.value.trim(),install=tog.checked;
  if(!t){show(false,"Please enter a valid Telegram Bot Token!");token.focus();return}
+ if(install && !admin.value.trim()){show(false,"Admin Telegram ID is required for install");admin.focus();return}
  run.disabled=true;run.classList.add("busy");
+
  try{
   const r=await api("install",{
    token:t,status:install?"true":"false",
@@ -306,9 +308,16 @@ $("magicForm").onsubmit=async e=>{
    msg:welcome.value.trim(),
    channel:fsub.value.trim()
   });
+
   if(r.status==="success"){
-   show(true,install?"Bot configured and deployed successfully!":"Bot uninstalled successfully!");
-   if(install&&admin.value.trim())ls.set("ms_lastAdmin",admin.value.trim());
+   show(true,install
+     ? `Bot installed! Ab apna Admin ID (${admin.value.trim()}) Login tab me daal ke OTP lo.`
+     : "Bot uninstalled successfully!");
+   if(install && admin.value.trim()){
+    ls.set("ms_lastAdmin",admin.value.trim());
+    // convenience: login field me auto-fill
+    const loginEl=$("loginId"); if(loginEl) loginEl.value=admin.value.trim();
+   }
   }else{
    show(false,r.message||r.telegram_error||"Something went wrong");
   }
@@ -316,17 +325,21 @@ $("magicForm").onsubmit=async e=>{
  run.disabled=false;run.classList.remove("busy");
 };
 
-/* ═══ LOGIN (OTP) ═══ */
+/* ═══ LOGIN ═══ */
 let loginId="";
 $("btnOtp").onclick=async()=>{
  loginId=$("loginId").value.trim();
- if(!loginId){show(false,"Enter your Telegram ID or @username");return}
+ if(!loginId){show(false,"Enter your Telegram numeric ID");return}
+ if(!/^\d+$/.test(loginId)){show(false,"Telegram numeric ID use karo (username se OTP nahi jayega)");return}
+
  const b=$("btnOtp");b.disabled=true;b.classList.add("busy");
  const r=await api("request-otp",{identifier:loginId});
  b.disabled=false;b.classList.remove("busy");
+
  if(r.error){show(false,r.error);return}
  $("loginStep1").style.display="none";
  $("loginStep2").style.display="flex";
+ $("otp").focus();
  show(true,"OTP sent to your Telegram!");
 };
 $("btnBack1").onclick=()=>{
@@ -348,7 +361,6 @@ $("btnVerify").onclick=async()=>{
 };
 
 /* ═══ DASHBOARD ═══ */
-let dashData=null;
 async function loadDashboard(){
  const r=await api("dashboard");
  if(r.error){
@@ -358,7 +370,6 @@ async function loadDashboard(){
   $("botList").innerHTML='<div class="empty">Login required to view bots</div>';
   return;
  }
- dashData=r;
  $("dashName").firstChild.textContent=r.name||"User";
  $("dashSub").textContent="@"+(r.username||"no_username");
  $("dashId").textContent="ID: "+r.id;
@@ -367,8 +378,12 @@ async function loadDashboard(){
  $("setEmojis").value=(r.emojis||[]).join(",");
  renderBots(r.bots||[]);
 }
+
 function renderBots(bots){
- if(!bots.length){$("botList").innerHTML='<div class="empty">No bots yet. Install one from the Install tab.</div>';return}
+ if(!bots.length){
+  $("botList").innerHTML='<div class="empty">No bots yet. Install one from the Install tab.</div>';
+  return;
+ }
  $("botList").innerHTML=bots.map(b=>`
   <div class="bot-item">
    <div class="bot-info">
@@ -381,12 +396,15 @@ function renderBots(bots){
    </div>
   </div>`).join("");
 }
+
 window.editBot=async u=>{
  const nw=prompt("New welcome message for "+u+"?");
  if(nw===null)return;
- const r=await api("edit-bot",{username:u,welcome:nw});
+ const ch=prompt("New force-sub channel (optional, blank = none)?")||"";
+ const r=await api("edit-bot",{username:u,welcome:nw,channel:ch});
  if(r.error)show(false,r.error);else{show(true,"Bot updated");loadDashboard()}
 };
+
 window.removeBot=async u=>{
  if(!confirm("Uninstall "+u+"?"))return;
  const r=await api("remove-bot",{username:u});
@@ -416,7 +434,7 @@ $("btnLogout").onclick=async()=>{
  loadDashboard();
 };
 
-/* initial page */
+/* initial */
 go("install");
 })();
 </script>
