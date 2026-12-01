@@ -96,8 +96,7 @@ input::placeholder,textarea::placeholder{color:var(--ph)}
 .help.err svg{stroke:var(--red)}
 .avatar-top{width:56px;height:56px;border-radius:50%;background:var(--fill);object-fit:cover;flex:none;display:grid;place-items:center;font-weight:700;color:var(--sub);overflow:hidden}
 .avatar-top img{width:100%;height:100%;object-fit:cover}
-/* emoji image replacements */
-img.emoji-img{width:1.2em;height:1.2em;vertical-align:-0.2em;display:inline-block;margin:0 1px}
+.emoji-img{width:1.2em;height:1.2em;vertical-align:-0.2em;display:inline-block;margin:0 1px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -114,7 +113,6 @@ img.emoji-img{width:1.2em;height:1.2em;vertical-align:-0.2em;display:inline-bloc
     </button>
   </header>
 
-  <!-- INSTALL -->
   <section class="page active" id="page-install">
     <form id="magicForm" autocomplete="off" style="display:contents">
       <section class="grp">
@@ -164,7 +162,6 @@ img.emoji-img{width:1.2em;height:1.2em;vertical-align:-0.2em;display:inline-bloc
     </form>
   </section>
 
-  <!-- LOGIN -->
   <section class="page" id="page-login">
     <div id="loginStep1" style="display:contents">
       <section class="grp">
@@ -180,7 +177,7 @@ img.emoji-img{width:1.2em;height:1.2em;vertical-align:-0.2em;display:inline-bloc
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
         <span>OTP @REACTIONS_MAKER_OTP_BOT se aayega. Pehle us bot ko <a href="https://t.me/REACTIONS_MAKER_OTP_BOT" target="_blank">/start</a> karo, phir OTP request karo.</span>
       </div>
-      <button class="cta" id="btnOtp">
+      <button class="cta" id="btnOtp" type="button">
         <span class="spin"></span>
         <svg viewBox="0 0 24 24"><path d="M4 6h16v12H4zM4 6l8 7 8-7"/></svg>
         <span>Send OTP</span>
@@ -201,16 +198,15 @@ img.emoji-img{width:1.2em;height:1.2em;vertical-align:-0.2em;display:inline-bloc
           <input type="text" id="otp" placeholder="000000" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
         </div>
       </section>
-      <button class="cta" id="btnVerify">
+      <button class="cta" id="btnVerify" type="button">
         <span class="spin"></span>
         <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
         <span>Verify & Login</span>
       </button>
-      <button class="cta ghost" id="btnBack1"><span>Back</span></button>
+      <button class="cta ghost" id="btnBack1" type="button"><span>Back</span></button>
     </div>
   </section>
 
-  <!-- DASHBOARD -->
   <section class="page" id="page-dashboard">
     <section class="grp">
       <div class="row sw" style="align-items:center">
@@ -225,8 +221,8 @@ img.emoji-img{width:1.2em;height:1.2em;vertical-align:-0.2em;display:inline-bloc
     </section>
 
     <div class="seg" id="dashSeg">
-      <button class="on" data-tab="bots">My Bots</button>
-      <button data-tab="settings">Settings</button>
+      <button class="on" data-tab="bots" type="button">My Bots</button>
+      <button data-tab="settings" type="button">Settings</button>
     </div>
 
     <section class="grp" id="tab-bots">
@@ -248,319 +244,443 @@ img.emoji-img{width:1.2em;height:1.2em;vertical-align:-0.2em;display:inline-bloc
       </div>
     </section>
 
-    <button class="cta" id="btnSaveSettings" style="display:none">Save Settings</button>
-    <button class="cta ghost" id="btnLogout"><span>Logout</span></button>
+    <button class="cta" id="btnSaveSettings" type="button" style="display:none">Save Settings</button>
+    <button class="cta ghost" id="btnLogout" type="button"><span>Logout</span></button>
   </section>
 
   <div class="msg" id="msg" role="status"><b id="msgI"></b><span id="msgT"></span></div>
 
   <nav class="nav" id="nav">
-    <button data-page="install" class="on">
+    <button data-page="install" class="on" type="button">
       <svg viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4M4 21h16"/></svg>Install
     </button>
-    <button data-page="login">
+    <button data-page="login" type="button">
       <svg viewBox="0 0 24 24"><path d="M15 3h6v6M10 14L21 3M21 14v7H3V3h7"/></svg>Login
     </button>
-    <button data-page="dashboard">
+    <button data-page="dashboard" type="button">
       <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Dashboard
     </button>
   </nav>
 </main>
 
 <script>
-(()=>{
-const $=id=>document.getElementById(id);
-const ls={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
-const token=$("botToken"),tog=$("statusToggle"),admin=$("adminId"),welcome=$("welcomeMsg"),fsub=$("fsubChannel"),run=$("run"),msg=$("msg");
+(function(){
+  'use strict';
 
-/* ═══ EMOJI → IMAGE REPLACEMENT ═══ */
-const EMOJI_RE = /([\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F000}-\u{1F02F}\u{1F0A0}-\u{1F0FF}\u{1F100}-\u{1F1FF}\u{1F200}-\u{1F2FF}\u{1F300}-\u{1F5FF}\u{1F600}-\u{1F64F}\u{1F680}-\u{1F6FF}\u{1F900}-\u{1F9FF}\u{1FA70}-\u{1FAFF}](?:\u{FE0F}|\u{FE0E})?(?:\u{20E3})?(?:\u{200D}[\u{1F300}-\u{1FAFF}](?:\u{FE0F})?)*)/gu;
-function emojiImg(em){
-  return `<img class="emoji-img" src="https://ms-emojis-change.vercel.app/emoji?id=${encodeURIComponent(em)}" alt="${em}" loading="lazy" onerror="this.replaceWith(document.createTextNode('${em.replace(/'/g,"\\'")}'))">`;
-}
-function replaceEmojisInTextNode(node){
-  const txt = node.nodeValue;
-  if(!txt || !EMOJI_RE.test(txt)) return;
-  EMOJI_RE.lastIndex = 0;
-  const frag = document.createDocumentFragment();
-  let last = 0, m;
-  while((m = EMOJI_RE.exec(txt))){
-    if(m.index > last) frag.appendChild(document.createTextNode(txt.slice(last, m.index)));
-    const tmp = document.createElement('span');
-    tmp.innerHTML = emojiImg(m[0]);
-    while(tmp.firstChild) frag.appendChild(tmp.firstChild);
-    last = m.index + m[0].length;
-  }
-  if(last < txt.length) frag.appendChild(document.createTextNode(txt.slice(last)));
-  node.parentNode.replaceChild(frag, node);
-}
-function replaceEmojis(root){
-  if(!root) return;
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode(n){
-      if(!n.nodeValue || !n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
-      const p = n.parentNode;
-      if(!p) return NodeFilter.FILTER_REJECT;
-      if(p.nodeName === 'SCRIPT' || p.nodeName === 'STYLE' || p.nodeName === 'TEXTAREA') return NodeFilter.FILTER_REJECT;
-      if(p.classList && p.classList.contains('emoji-img')) return NodeFilter.FILTER_REJECT;
-      EMOJI_RE.lastIndex = 0;
-      return EMOJI_RE.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+  function $(id){ return document.getElementById(id); }
+  var ls = {
+    get: function(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+    set: function(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  };
+
+  /* ---- refs ---- */
+  var tokenEl = $("botToken"), togEl = $("statusToggle"), adminEl = $("adminId");
+  var welcomeEl = $("welcomeMsg"), fsubEl = $("fsubChannel"), runEl = $("run"), msgEl = $("msg");
+
+  /* =========================================================
+     THEME
+     ========================================================= */
+  $("theme").addEventListener("click", function(){
+    var r = document.documentElement;
+    var dark = r.getAttribute("data-theme") !== "dark";
+    r.setAttribute("data-theme", dark ? "dark" : "light");
+    r.style.colorScheme = dark ? "dark" : "light";
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if(meta) meta.setAttribute("content", dark ? "#000000" : "#f2f2f7");
+    ls.set("ms_theme", dark ? "dark" : "light");
+  });
+
+  /* =========================================================
+     ROUTING
+     ========================================================= */
+  var pages = {
+    install:   { t:"Magic Scripts", s:"Bot Manager" },
+    login:     { t:"Login",         s:"Secure OTP access" },
+    dashboard: { t:"Dashboard",     s:"Manage your bots" }
+  };
+
+  function go(page){
+    var all = document.querySelectorAll(".page");
+    for(var i=0; i<all.length; i++) all[i].classList.remove("active");
+    var target = $("page-" + page);
+    if(target) target.classList.add("active");
+
+    var navBtns = document.querySelectorAll("#nav button");
+    for(var j=0; j<navBtns.length; j++){
+      navBtns[j].classList.toggle("on", navBtns[j].getAttribute("data-page") === page);
     }
+    $("pageTitle").textContent = pages[page].t;
+    $("pageSub").textContent   = pages[page].s;
+
+    if(page === "dashboard") loadDashboard();
+  }
+
+  $("nav").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-page]");
+    if(b) go(b.getAttribute("data-page"));
   });
-  const nodes = [];
-  let n;
-  while((n = walker.nextNode())) nodes.push(n);
-  nodes.forEach(replaceEmojisInTextNode);
-}
-/* Replace on input blur (placeholders ke liye) + full body pe load ke baad */
-function replaceAll(){
-  replaceEmojis(document.body);
-  document.querySelectorAll('input[placeholder],textarea[placeholder]').forEach(el=>{
-    EMOJI_RE.lastIndex = 0;
-    if(EMOJI_RE.test(el.placeholder)){
-      // placeholder me emoji ko replace nahi kar sakte, but color se hint de
-      el.style.setProperty('--ph-color','#888');
+
+  /* =========================================================
+     TOAST
+     ========================================================= */
+  function show(ok, text){
+    msgEl.className = "msg show " + (ok ? "ok" : "err");
+    $("msgI").textContent = ok ? "✓" : "!";
+    $("msgT").textContent = text;
+    setTimeout(function(){ msgEl.className = "msg"; }, 6000);
+  }
+
+  /* =========================================================
+     API helper
+     ========================================================= */
+  function api(action, body){
+    return fetch("/api?action=" + encodeURIComponent(action), {
+      method: body ? "POST" : "GET",
+      headers: body ? { "Content-Type":"application/json" } : {},
+      body: body ? JSON.stringify(body) : undefined,
+      credentials: "include"
+    }).then(function(r){
+      return r.json().catch(function(){ return { error:"Invalid response" }; })
+        .then(function(j){
+          if(!r.ok && !j.error) j.error = j.message || ("HTTP " + r.status);
+          return j;
+        });
+    }).catch(function(e){ return { error: e.message }; });
+  }
+
+  /* =========================================================
+     INSTALL
+     ========================================================= */
+  var savedMap = {
+    ms_botToken: tokenEl,
+    ms_adminId:  adminEl,
+    ms_welcomeMsg: welcomeEl,
+    ms_fsubChannel: fsubEl
+  };
+  Object.keys(savedMap).forEach(function(k){
+    var el = savedMap[k];
+    var v = ls.get(k);
+    if(v && el) el.value = v;
+    if(el) el.addEventListener("input", function(){ ls.set(k, el.value.trim()); });
+  });
+
+  var savedTog = ls.get("ms_toggleState");
+  if(savedTog !== null && togEl) togEl.checked = (savedTog === "true");
+
+  function updateMode(){
+    var on = togEl.checked;
+    var m = $("modeText");
+    // first child text node
+    m.childNodes[0].nodeValue = on ? "Install Mode" : "Uninstall Mode";
+    m.style.color = on ? "var(--green)" : "var(--red)";
+    $("modeSub").textContent = on ? "Deploy and configure the bot" : "Only the bot token is needed";
+    [adminEl, welcomeEl, fsubEl].forEach(function(el){
+      el.disabled = !on;
+      el.closest(".row").classList.toggle("off", !on);
+    });
+    $("runT").textContent = on ? "Run Magic" : "Uninstall Bot";
+    runEl.classList.toggle("danger", !on);
+    ls.set("ms_toggleState", on ? "true" : "false");
+  }
+  togEl.addEventListener("change", updateMode);
+  updateMode();
+
+  $("magicForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var t = tokenEl.value.trim();
+    var install = togEl.checked;
+
+    if(!t){ show(false, "Please enter a valid Telegram Bot Token!"); tokenEl.focus(); return; }
+    if(install && !adminEl.value.trim()){ show(false, "Admin Telegram ID is required for install"); adminEl.focus(); return; }
+
+    runEl.disabled = true;
+    runEl.classList.add("busy");
+
+    api("install", {
+      token: t,
+      status: install ? "true" : "false",
+      admin: adminEl.value.trim(),
+      msg: welcomeEl.value.trim(),
+      channel: fsubEl.value.trim()
+    }).then(function(r){
+      if(r.status === "success"){
+        show(true, install
+          ? "Bot installed! Ab Login tab me apna Admin ID daal ke OTP lo."
+          : "Bot uninstalled successfully!");
+        if(install && adminEl.value.trim()){
+          ls.set("ms_lastAdmin", adminEl.value.trim());
+          var loginEl = $("loginId");
+          if(loginEl) loginEl.value = adminEl.value.trim();
+        }
+      } else {
+        show(false, r.message || r.telegram_error || "Something went wrong");
+      }
+    }).catch(function(err){
+      show(false, "Network error: " + err.message);
+    }).then(function(){
+      runEl.disabled = false;
+      runEl.classList.remove("busy");
+    });
+  });
+
+  /* =========================================================
+     LOGIN
+     ========================================================= */
+  var loginId = "";
+
+  $("btnOtp").addEventListener("click", function(){
+    loginId = $("loginId").value.trim();
+    if(!loginId){ show(false, "Enter your Telegram numeric ID"); return; }
+    if(!/^\d+$/.test(loginId)){ show(false, "Sirf numeric Telegram ID use karo"); return; }
+
+    var b = $("btnOtp");
+    b.disabled = true; b.classList.add("busy");
+
+    api("request-otp", { identifier: loginId }).then(function(r){
+      b.disabled = false; b.classList.remove("busy");
+
+      if(r.error){
+        show(false, r.error);
+        if(r.needStart && r.botUsername){
+          var box = $("otpSentBox");
+          box.style.display = "flex";
+          box.className = "help err";
+          box.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span>Pehle <a href="https://t.me/' + r.botUsername + '" target="_blank">@' + r.botUsername + '</a> ko /start karo, phir dobara try karo.</span>';
+        }
+        return;
+      }
+
+      $("loginStep1").style.display = "none";
+      $("loginStep2").style.display = "flex";
+      var box = $("otpSentBox");
+      box.style.display = "flex";
+      box.className = "help";
+      box.innerHTML = '<svg viewBox="0 0 24 24" style="stroke:var(--green)"><path d="M20 6L9 17l-5-5"/></svg><span>OTP bheja gaya. Telegram pe check karo aur neeche daalo.</span>';
+      $("otp").focus();
+      show(true, "OTP sent to your Telegram!");
+    }).catch(function(err){
+      b.disabled = false; b.classList.remove("busy");
+      show(false, "Network error: " + err.message);
+    });
+  });
+
+  $("btnBack1").addEventListener("click", function(){
+    $("loginStep2").style.display = "none";
+    $("loginStep1").style.display = "contents";
+  });
+
+  $("btnVerify").addEventListener("click", function(){
+    var otp = $("otp").value.trim();
+    if(!/^\d{6}$/.test(otp)){ show(false, "Enter 6-digit OTP"); return; }
+
+    var b = $("btnVerify");
+    b.disabled = true; b.classList.add("busy");
+
+    api("verify-otp", { identifier: loginId, otp: otp }).then(function(r){
+      b.disabled = false; b.classList.remove("busy");
+      if(r.error){ show(false, r.error); return; }
+      show(true, "Login successful!");
+      $("otp").value = "";
+      $("loginStep2").style.display = "none";
+      $("loginStep1").style.display = "contents";
+      $("otpSentBox").style.display = "none";
+      go("dashboard");
+    }).catch(function(err){
+      b.disabled = false; b.classList.remove("busy");
+      show(false, "Network error: " + err.message);
+    });
+  });
+
+  /* =========================================================
+     DASHBOARD
+     ========================================================= */
+  function loadDashboard(){
+    api("dashboard", null).then(function(r){
+      if(r.error){
+        $("dashName").childNodes[0].nodeValue = "Not logged in";
+        $("dashSub").textContent = "Please login first";
+        $("dashId").textContent = "—";
+        $("dashAvatar").textContent = "?";
+        $("botList").innerHTML = '<div class="empty">Login required to view bots</div>';
+        return;
+      }
+      $("dashName").childNodes[0].nodeValue = r.name || "User";
+      $("dashSub").textContent = "@" + (r.username || "no_username");
+      $("dashId").textContent = "ID: " + r.id;
+
+      var av = $("dashAvatar");
+      if(r.avatar){
+        av.innerHTML = '<img src="' + r.avatar + '" alt="avatar">';
+      } else {
+        av.textContent = (r.name || "U").charAt(0).toUpperCase();
+      }
+
+      $("setWelcome").value = r.welcome || "";
+      $("setChannel").value = r.channel || "";
+      $("setEmojis").value  = (r.emojis || []).join(",");
+
+      renderBots(r.bots || []);
+      replaceEmojis();
+    });
+  }
+
+  function renderBots(bots){
+    var list = $("botList");
+    if(!bots.length){
+      list.innerHTML = '<div class="empty">No bots yet. Install one from the Install tab.</div>';
+      return;
     }
-  });
-}
+    var html = "";
+    for(var i=0;i<bots.length;i++){
+      var b = bots[i];
+      var initial = (b.username || "B").replace("@","").charAt(0).toUpperCase();
+      var avatarHtml = b.avatar
+        ? '<div class="bot-avatar"><img src="' + b.avatar + '" alt=""></div>'
+        : '<div class="bot-avatar">' + initial + '</div>';
+      var tokenShort = b.token ? (b.token.slice(0,6) + "…" + b.token.slice(-4)) : "n/a";
+      var meta = (b.status === "active" ? "Active" : "Inactive")
+               + (b.channel ? " • " + b.channel : "")
+               + (b.recovered ? " • recovered" : "");
+      html += '<div class="bot-item">'
+        + avatarHtml
+        + '<div class="bot-info"><b>' + (b.username || "Bot") + '</b>'
+        + '<small>Token: ' + tokenShort + '</small>'
+        + '<small>' + meta + '</small></div>'
+        + '<div class="bot-actions">'
+        + '<button class="mini blue" type="button" data-edit="' + (b.username||"") + '">Edit</button>'
+        + '<button class="mini red" type="button" data-del="' + (b.username||"") + '">Del</button>'
+        + '</div></div>';
+    }
+    list.innerHTML = html;
 
-/* ═══ THEME ═══ */
-$("theme").onclick=()=>{
- const r=document.documentElement,d=r.dataset.theme!=="dark";
- r.dataset.theme=d?"dark":"light";r.style.colorScheme=d?"dark":"light";
- document.querySelector("meta[name=theme-color]").content=d?"#000000":"#f2f2f7";
- ls.set("ms_theme",d?"dark":"light");
-};
-
-/* ═══ ROUTING ═══ */
-const pages={install:{t:"Magic Scripts",s:"Bot Manager"},login:{t:"Login",s:"Secure OTP access"},dashboard:{t:"Dashboard",s:"Manage your bots"}};
-function go(page){
- document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
- $("page-"+page).classList.add("active");
- document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.page===page));
- $("pageTitle").textContent=pages[page].t;$("pageSub").textContent=pages[page].s;
- if(page==="dashboard")loadDashboard();
-}
-$("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dataset.page)};
-
-/* ═══ TOAST ═══ */
-function show(ok,t){
- msg.className="msg show "+(ok?"ok":"err");$("msgI").textContent=ok?"✓":"!";
- $("msgT").textContent=t;
- replaceEmojis($("msgT"));
- setTimeout(()=>msg.className="msg",6000);
-}
-
-/* ═══ API ═══ */
-const api=(action,body)=>fetch(`/api?action=${action}`,{
- method:body?"POST":"GET",
- headers:body?{"Content-Type":"application/json"}:{},
- body:body?JSON.stringify(body):undefined,
- credentials:"include"
-}).then(async r=>{
- const j=await r.json().catch(()=>({error:"Invalid response"}));
- if(!r.ok && !j.error) j.error=j.message||"Request failed";
- return j;
-}).catch(e=>({error:e.message}));
-
-/* ═══ INSTALL ═══ */
-[["ms_botToken",token],["ms_adminId",admin],["ms_welcomeMsg",welcome],["ms_fsubChannel",fsub]].forEach(([k,el])=>{
- const v=ls.get(k);if(v)el.value=v;el.addEventListener("input",()=>ls.set(k,el.value.trim()));
-});
-const saved=ls.get("ms_toggleState");if(saved!==null)tog.checked=saved==="true";
-
-function updateMode(){
- const on=tog.checked,m=$("modeText");
- m.firstChild.textContent=on?"Install Mode":"Uninstall Mode";
- m.style.color=on?"var(--green)":"var(--red)";
- $("modeSub").textContent=on?"Deploy and configure the bot":"Only the bot token is needed";
- [admin,welcome,fsub].forEach(el=>{el.disabled=!on;el.closest(".row").classList.toggle("off",!on)});
- $("runT").textContent=on?"Run Magic":"Uninstall Bot";
- run.classList.toggle("danger",!on);
- ls.set("ms_toggleState",on);
-}
-tog.onchange=updateMode;updateMode();
-
-$("magicForm").onsubmit=async e=>{
- e.preventDefault();
- const t=token.value.trim(),install=tog.checked;
- if(!t){show(false,"Please enter a valid Telegram Bot Token!");token.focus();return}
- if(install && !admin.value.trim()){show(false,"Admin Telegram ID is required for install");admin.focus();return}
- run.disabled=true;run.classList.add("busy");
-
- try{
-  const r=await api("install",{
-   token:t,status:install?"true":"false",
-   admin:admin.value.trim(),
-   msg:welcome.value.trim(),
-   channel:fsub.value.trim()
-  });
-
-  if(r.status==="success"){
-   show(true,install
-     ? "Bot installed! Ab Login tab me apna Admin ID daal ke OTP lo."
-     : "Bot uninstalled successfully!");
-   if(install && admin.value.trim()){
-    ls.set("ms_lastAdmin",admin.value.trim());
-    const loginEl=$("loginId"); if(loginEl) loginEl.value=admin.value.trim();
-   }
-  }else{
-   show(false,r.message||r.telegram_error||"Something went wrong");
+    list.querySelectorAll("button[data-edit]").forEach(function(btn){
+      btn.addEventListener("click", function(){ editBot(btn.getAttribute("data-edit")); });
+    });
+    list.querySelectorAll("button[data-del]").forEach(function(btn){
+      btn.addEventListener("click", function(){ removeBot(btn.getAttribute("data-del")); });
+    });
   }
- }catch(err){show(false,"Network error: "+err.message)}
- run.disabled=false;run.classList.remove("busy");
-};
 
-/* ═══ LOGIN ═══ */
-let loginId="";
-$("btnOtp").onclick=async()=>{
- loginId=$("loginId").value.trim();
- if(!loginId){show(false,"Enter your Telegram numeric ID");return}
- if(!/^\d+$/.test(loginId)){show(false,"Sirf numeric Telegram ID use karo");return}
-
- const b=$("btnOtp");b.disabled=true;b.classList.add("busy");
- const r=await api("request-otp",{identifier:loginId});
- b.disabled=false;b.classList.remove("busy");
-
- if(r.error){
-  show(false,r.error);
-  if(r.needStart && r.botUsername){
-   $("otpSentBox").style.display="flex";
-   $("otpSentBox").className="help err";
-   $("otpSentBox").innerHTML=`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span>Pehle <a href="https://t.me/${r.botUsername}" target="_blank">@${r.botUsername}</a> ko /start karo, phir dobara try karo.</span>`;
+  function editBot(u){
+    var nw = prompt("New welcome message for " + u + "?");
+    if(nw === null) return;
+    var ch = prompt("New force-sub channel (optional, blank = none)?") || "";
+    api("edit-bot", { username: u, welcome: nw, channel: ch }).then(function(r){
+      if(r.error) show(false, r.error);
+      else { show(true, "Bot updated"); loadDashboard(); }
+    });
   }
-  return;
- }
 
- $("loginStep1").style.display="none";
- $("loginStep2").style.display="flex";
- $("otpSentBox").style.display="flex";
- $("otpSentBox").className="help";
- $("otpSentBox").innerHTML=`<svg viewBox="0 0 24 24" style="stroke:var(--green)"><path d="M20 6L9 17l-5-5"/></svg><span>OTP bheja gaya. Telegram pe check karo aur neeche daalo.</span>`;
- $("otp").focus();
- show(true,"OTP sent to your Telegram!");
-};
+  function removeBot(u){
+    if(!confirm("Uninstall " + u + "?")) return;
+    api("remove-bot", { username: u }).then(function(r){
+      if(r.error) show(false, r.error);
+      else { show(true, "Bot removed"); loadDashboard(); }
+    });
+  }
 
-$("btnBack1").onclick=()=>{
- $("loginStep2").style.display="none";
- $("loginStep1").style.display="contents";
-};
-
-$("btnVerify").onclick=async()=>{
- const otp=$("otp").value.trim();
- if(!/^\d{6}$/.test(otp)){show(false,"Enter 6-digit OTP");return}
- const b=$("btnVerify");b.disabled=true;b.classList.add("busy");
- const r=await api("verify-otp",{identifier:loginId,otp});
- b.disabled=false;b.classList.remove("busy");
- if(r.error){show(false,r.error);return}
- show(true,"Login successful!");
- $("otp").value="";
- $("loginStep2").style.display="none";
- $("loginStep1").style.display="contents";
- $("otpSentBox").style.display="none";
- go("dashboard");
-};
-
-/* ═══ DASHBOARD ═══ */
-async function loadDashboard(){
- const r=await api("dashboard");
- if(r.error){
-  $("dashName").firstChild.textContent="Not logged in";
-  $("dashSub").textContent="Please login first";
-  $("dashId").textContent="—";
-  $("dashAvatar").innerHTML="?";
-  $("botList").innerHTML='<div class="empty">Login required to view bots</div>';
-  return;
- }
- $("dashName").firstChild.textContent=r.name||"User";
- $("dashSub").textContent="@"+(r.username||"no_username");
- $("dashId").textContent="ID: "+r.id;
- if(r.avatar){
-  $("dashAvatar").innerHTML=`<img src="${r.avatar}" alt="avatar" onerror="this.parentNode.textContent='${(r.name||'U').charAt(0).toUpperCase()}'">`;
- }else{
-  $("dashAvatar").textContent=(r.name||"U").charAt(0).toUpperCase();
- }
- $("setWelcome").value=r.welcome||"";
- $("setChannel").value=r.channel||"";
- $("setEmojis").value=(r.emojis||[]).join(",");
- renderBots(r.bots||[]);
- replaceAll();
-}
-
-function renderBots(bots){
- if(!bots.length){
-  $("botList").innerHTML='<div class="empty">No bots yet. Install one from the Install tab.</div>';
-  return;
- }
- $("botList").innerHTML=bots.map(b=>`
-  <div class="bot-item">
-   <div class="bot-avatar">${b.avatar
-     ? `<img src="${b.avatar}" alt="${b.username}" onerror="this.parentNode.textContent='B'">`
-     : (b.username||"B").replace("@","").charAt(0).toUpperCase()}</div>
-   <div class="bot-info">
-    <b>${b.username||"Bot"}</b>
-    <small>Token: ${b.token.slice(0,6)}…${b.token.slice(-4)}</small>
-    <small>${b.status==="active"?"Active":"Inactive"}${b.channel?" • "+b.channel:""}${b.recovered?" • recovered":""}</small>
-   </div>
-   <div class="bot-actions">
-    <button class="mini blue" onclick="editBot('${b.username}')">Edit</button>
-    <button class="mini red" onclick="removeBot('${b.username}')">Del</button>
-   </div>
-  </div>`).join("");
- replaceAll();
-}
-
-window.editBot=async u=>{
- const nw=prompt("New welcome message for "+u+"?");
- if(nw===null)return;
- const ch=prompt("New force-sub channel (optional, blank = none)?")||"";
- const r=await api("edit-bot",{username:u,welcome:nw,channel:ch});
- if(r.error)show(false,r.error);else{show(true,"Bot updated");loadDashboard()}
-};
-
-window.removeBot=async u=>{
- if(!confirm("Uninstall "+u+"?"))return;
- const r=await api("remove-bot",{username:u});
- if(r.error)show(false,r.error);else{show(true,"Bot removed");loadDashboard()}
-};
-
-$("dashSeg").onclick=e=>{
- const b=e.target.closest("button[data-tab]");if(!b)return;
- document.querySelectorAll("#dashSeg button").forEach(x=>x.classList.toggle("on",x===b));
- $("tab-bots").style.display=b.dataset.tab==="bots"?"":"none";
- $("tab-settings").style.display=b.dataset.tab==="settings"?"":"none";
- $("btnSaveSettings").style.display=b.dataset.tab==="settings"?"":"none";
-};
-
-$("btnSaveSettings").onclick=async()=>{
- const r=await api("save-settings",{
-  welcome:$("setWelcome").value.trim(),
-  channel:$("setChannel").value.trim(),
-  emojis:$("setEmojis").value.trim()
- });
- if(r.error)show(false,r.error);else show(true,"Settings saved");
-};
-
-$("btnLogout").onclick=async()=>{
- await api("logout",{});
- show(true,"Logged out");
- loadDashboard();
-};
-
-/* ═══ MutationObserver: naye emojis bhi replace ho ═══ */
-const mo = new MutationObserver(muts=>{
- for(const m of muts){
-  m.addedNodes.forEach(n=>{
-   if(n.nodeType===1) replaceEmojis(n);
-   else if(n.nodeType===3) replaceEmojisInTextNode(n);
+  $("dashSeg").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-tab]");
+    if(!b) return;
+    var btns = document.querySelectorAll("#dashSeg button");
+    for(var i=0;i<btns.length;i++) btns[i].classList.toggle("on", btns[i] === b);
+    $("tab-bots").style.display = b.getAttribute("data-tab") === "bots" ? "" : "none";
+    $("tab-settings").style.display = b.getAttribute("data-tab") === "settings" ? "" : "none";
+    $("btnSaveSettings").style.display = b.getAttribute("data-tab") === "settings" ? "" : "none";
   });
- });
-});
-mo.observe(document.body,{childList:true,subtree:true});
 
-/* init */
-go("install");
-setTimeout(replaceAll, 100);
+  $("btnSaveSettings").addEventListener("click", function(){
+    api("save-settings", {
+      welcome: $("setWelcome").value.trim(),
+      channel: $("setChannel").value.trim(),
+      emojis:  $("setEmojis").value.trim()
+    }).then(function(r){
+      if(r.error) show(false, r.error);
+      else show(true, "Settings saved");
+    });
+  });
+
+  $("btnLogout").addEventListener("click", function(){
+    api("logout", {}).then(function(){
+      show(true, "Logged out");
+      loadDashboard();
+    });
+  });
+
+  /* =========================================================
+     EMOJI → IMAGE (safe, no fancy regex)
+     ========================================================= */
+  var KNOWN_EMOJIS = ["❤️","👍","🔥","🥰","👏","😍","💯","⚡","💋","🏆","❤️‍🔥","🤝","😎","😘","🆒","💘","🤗","🫡","👌","🤩","🎉","🕊️","🦄","🤖","⚠️","✅","❌","🔐","⭐","🔒","🔗","📢","🔄","👤","👑","⚙️","ℹ️","🔙","🎭","🎉"];
+
+  function emojiToImg(el){
+    var em = el.getAttribute("data-emoji");
+    var img = document.createElement("img");
+    img.className = "emoji-img";
+    img.src = "https://ms-emojis-change.vercel.app/emoji?id=" + encodeURIComponent(em);
+    img.alt = em;
+    img.loading = "lazy";
+    img.onerror = function(){
+      var txt = document.createTextNode(em);
+      if(el.parentNode) el.parentNode.replaceChild(txt, el);
+    };
+    el.parentNode.replaceChild(img, el);
+  }
+
+  function replaceEmojis(){
+    if(!KNOWN_EMOJIS.length) return;
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+      acceptNode: function(n){
+        if(!n.nodeValue || !n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        var p = n.parentNode;
+        if(!p) return NodeFilter.FILTER_REJECT;
+        var tag = p.nodeName;
+        if(tag === "SCRIPT" || tag === "STYLE" || tag === "TEXTAREA") return NodeFilter.FILTER_REJECT;
+        if(p.classList && (p.classList.contains("emoji-img"))) return NodeFilter.FILTER_REJECT;
+        for(var i=0;i<KNOWN_EMOJIS.length;i++){
+          if(n.nodeValue.indexOf(KNOWN_EMOJIS[i]) !== -1) return NodeFilter.FILTER_ACCEPT;
+        }
+        return NodeFilter.FILTER_REJECT;
+      }
+    });
+    var toProcess = [];
+    var node;
+    while((node = walker.nextNode())) toProcess.push(node);
+
+    toProcess.forEach(function(node){
+      var text = node.nodeValue;
+      var frag = document.createDocumentFragment();
+      var remaining = text;
+      while(remaining.length){
+        var best = -1, bestEm = null;
+        for(var i=0;i<KNOWN_EMOJIS.length;i++){
+          var idx = remaining.indexOf(KNOWN_EMOJIS[i]);
+          if(idx !== -1 && (best === -1 || idx < best)){
+            best = idx; bestEm = KNOWN_EMOJIS[i];
+          }
+        }
+        if(best === -1){ frag.appendChild(document.createTextNode(remaining)); break; }
+        if(best > 0) frag.appendChild(document.createTextNode(remaining.slice(0, best)));
+        var span = document.createElement("span");
+        span.setAttribute("data-emoji", bestEm);
+        frag.appendChild(span);
+        remaining = remaining.slice(best + bestEm.length);
+      }
+      node.parentNode.replaceChild(frag, node);
+    });
+    document.querySelectorAll("span[data-emoji]").forEach(emojiToImg);
+  }
+
+  /* =========================================================
+     INIT
+     ========================================================= */
+  go("install");
+
+  if(document.readyState === "loading"){
+    document.addEventListener("DOMContentLoaded", function(){ setTimeout(replaceEmojis, 200); });
+  } else {
+    setTimeout(replaceEmojis, 200);
+  }
+
 })();
 </script>
 </body>
