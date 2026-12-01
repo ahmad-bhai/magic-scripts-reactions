@@ -116,7 +116,7 @@ input::placeholder,textarea::placeholder{color:var(--ph)}
 
   <div id="storageWarn" class="help warn" style="display:none">
     <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0zM12 9v4M12 17h.01"/></svg>
-    <span>Persistent storage band hai — Vercel env vars (UPSTASH_REDIS_REST_URL / TOKEN) set karein, warna sessions/bots reset ho sakte hain.</span>
+    <span>Firebase configure nahi hai — api/index.js ke CONFIG section mein FIREBASE_DB_URL dalo, warna refresh/restart pe sab data reset ho jayega.</span>
   </div>
 
   <section class="page active" id="page-install">
@@ -412,7 +412,7 @@ input::placeholder,textarea::placeholder{color:var(--ph)}
         show(true, install
           ? "Bot installed! Ab Login tab me apna Admin ID daal ke OTP lo."
           : "Bot uninstalled successfully!");
-        if(r.storage === "memory") showStorageWarning();
+        if(r.storage === "not-configured") showStorageWarning();
         if(install && adminEl.value.trim()){
           ls.set("ms_lastAdmin", adminEl.value.trim());
           var loginEl = $("loginId");
@@ -509,7 +509,7 @@ input::placeholder,textarea::placeholder{color:var(--ph)}
         $("botList").innerHTML = '<div class="empty">Login required to view bots</div>';
         return;
       }
-      if(r.storage === "memory") showStorageWarning(); else hideStorageWarning();
+      if(r.storage === "not-configured") showStorageWarning(); else hideStorageWarning();
 
       $("dashName").childNodes[0].nodeValue = r.name || "User";
       $("dashSub").textContent = "@" + (r.username || "no_username");
@@ -626,6 +626,7 @@ input::placeholder,textarea::placeholder{color:var(--ph)}
      dashboard khol do, taake refresh pe logout na lage
      ========================================================= */
   api("whoami", null).then(function(r){
+    if(r && r.storage === "not-configured") showStorageWarning();
     if(r && r.loggedIn) go("dashboard");
     else go("install");
   }).catch(function(){ go("install"); });
