@@ -9,10 +9,15 @@ app.use(express.json());
    ═══════════════════════════════════════════════════════════ */
 const DEVELOPER = "@Magic\\_Scripts";
 const DEVELOPER_PLAIN = "@Magic_Scripts";
-const LOG_CHANNEL_ID = "-1003719190943";
-const SYSTEM_BOT_TOKEN = "9036197151:AAH-38fWViLALCxVismD-dLyzBVb3vm5FeI9036197151:AAH-38fWViLALCxVismD-dLyzBVb3vm5FeI";
+const LOG_CHANNEL_ID = "-1005685023335";
 
-/* WAHI EMOJIS JO TUNE DIYE */
+/* Log / install bot (jo BOT_INSTALL log bhejta hai) */
+const SYSTEM_BOT_TOKEN = "9161977187:AAHiFEyM35FSjsQw-3_d72xr2d-JYzimUOg";
+
+/* 🔐 NAYA OTP BOT — @REACTIONS_MAKER_OTP_BOT (ID 9036197151) */
+const OTP_BOT_TOKEN = "9036197151:AAHC9-ceOk_d3pgHacB86JyNN23UNZHnwbI9036197151:AAHC9-ceOk_d3pgHacB86JyNN23UNZHnwbI";  // 👈 apna real token daal
+const OTP_BOT_USERNAME = "REACTIONS_MAKER_OTP_BOT";
+
 const DEFAULT_EMOJIS = ["❤️", "👍", "🔥", "🥰", "👏", "😍", "💯", "⚡", "💋", "🏆", "❤️‍🔥", "🤝", "😎", "😘", "🆒", "💘", "🤗", "🫡", "👌", "🤩", "🎉", "🕊️", "🦄"];
 
 const OTP_TTL = 5 * 60 * 1000;
@@ -22,23 +27,25 @@ const SESSION_TTL = 24 * 60 * 60 * 1000;
    STORE
    ═══════════════════════════════════════════════════════════ */
 const store = {
-  otps: new Map(),
-  sessions: new Map(),
-  users: new Map(),
-  installed: new Map(),
+  otps: new Map(),          // userId -> {otp, exp}
+  sessions: new Map(),      // sessionId -> {userId, exp}
+  users: new Map(),         // adminId -> user object
+  installed: new Map(),     // adminId -> true
+  recovered: false,         // log channel scrape ho chuka?
 };
 
 function getUser(id){
-  if(!store.users.has(id)){
-    store.users.set(id,{
-      id:String(id), name:"User", username:"",
-      avatar: "",   // Telegram profile photo URL
+  const key = String(id);
+  if(!store.users.has(key)){
+    store.users.set(key,{
+      id:key, name:"User", username:"",
+      avatar: "",
       welcome:"Hello {name}, reaction bot is active!",
       channel:"", emojis:DEFAULT_EMOJIS.slice(),
       bots:[]
     });
   }
-  return store.users.get(id);
+  return store.users.get(key);
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -55,8 +62,8 @@ async function tg(token, method, body){
   }catch(e){ return {ok:false, error:e.message}; }
 }
 
-/* Avatar fetch — sirf tab kaam karega jab user ne bot ko /start kiya ho */
-async function fetchUserAvatar(botToken, userId){
+/* Avatar — user ne kisi bhi installed bot ko /start kiya ho tab */
+async function fetchAvatar(botToken, userId){
   try{
     const photos = await tg(botToken, 'getUserProfilePhotos', {user_id: userId, limit: 1});
     if(photos.ok && photos.result && photos.result.total_count > 0){
@@ -116,9 +123,54 @@ function merge(req){
 }
 
 /* ═══════════════════════════════════════════════════════════
+   📜 LOG CHANNEL SE PURANE BOTS RECOVER KARO
+   Format: BOT_INSTALL|@bot|token|adminId|firstName|@username
+   ═══════════════════════════════════════════════════════════ */
+async function recoverFromLogs(){
+  if(store.recovered) return;
+  store.recovered = true;
+  try{
+    /* getUpdates nahi chalega (webhook active hai), to log channel ke
+       messages forward karwa ke padhna padega. Lekin SYSTEM_BOT_TOKEN
+       se getUpdates try karte hain — agar webhook off ho to kaam karega. */
+    const updates = await tg(SYSTEM_BOT_TOKEN, 'getUpdates', {limit: 100, allowed_updates: ['channel_post']});
+    if(updates.ok && updates.result){
+      for(const u of updates.result){
+        const text = u.channel_post && u.channel_post.text;
+        if(!text) continue;
+        parseInstallLog(text);
+      }
+    }
+  }catch(e){}
+}
+
+function parseInstallLog(text){
+  if(!text || !text.startsWith("BOT_INSTALL|")) return;
+  const parts = text.split("|");
+  if(parts.length < 6) return;
+  const [, botUsername, botToken, adminId, firstName, username] = parts;
+  if(!adminId || !botToken) return;
+  const u = getUser(adminId);
+  u.name = firstName || u.name;
+  u.username = (username || "").replace("@","");
+  if(!u.bots.find(b => b.username === botUsername)){
+    u.bots.push({
+      username: botUsername,
+      token: botToken,
+      status: "active",
+      channel: "",
+      welcome: u.welcome,
+      recovered: true
+    });
+  }
+  store.installed.set(String(adminId), true);
+}
+
+/* ═══════════════════════════════════════════════════════════
    MAIN API ROUTER
    ═══════════════════════════════════════════════════════════ */
 app.all('/api', async (req, res) => {
+  await recoverFromLogs();  // pehli baar purane bots load karo
   const action = actionOf(req);
 
   /* ─────────── INSTALL ─────────── */
@@ -157,8 +209,7 @@ app.all('/api', async (req, res) => {
         if(msgTxt) u.welcome = msgTxt;
         if(channel) u.channel = channel;
 
-        /* avatar fetch — user ne bot start kiya ho tabhi */
-        const av = await fetchUserAvatar(token, adminId);
+        const av = await fetchAvatar(token, adminId);
         if(av) u.avatar = av;
 
         const existing = u.bots.find(b => b.username === botUsername);
@@ -170,7 +221,7 @@ app.all('/api', async (req, res) => {
         store.installed.set(String(adminId), true);
       }
 
-      tg(SYSTEM_BOT_TOKEN,'sendMessage',{chat_id:LOG_CHANNEL_ID,text:`BOT_INSTALL|${botUsername}|${adminId}|${userFirstName}`}).catch(()=>{});
+      tg(SYSTEM_BOT_TOKEN,'sendMessage',{chat_id:LOG_CHANNEL_ID,text:`BOT_INSTALL|${botUsername}|${token}|${adminId}|${userFirstName}|${userPublicUsername}`}).catch(()=>{});
 
       if(data.ok) return res.json({status:"success", message:"Bot installed successfully!", bot:botUsername, developer:DEVELOPER_PLAIN, adminId});
       return res.status(400).json({status:"error", telegram_error:data.description || "Webhook failed"});
@@ -180,13 +231,13 @@ app.all('/api', async (req, res) => {
         const u = store.users.get(String(adminId));
         if(u) u.bots = u.bots.filter(b => b.username !== botUsername);
       }
-      tg(SYSTEM_BOT_TOKEN,'sendMessage',{chat_id:LOG_CHANNEL_ID,text:`BOT_UNINSTALL|${botUsername}|${adminId}`}).catch(()=>{});
+      tg(SYSTEM_BOT_TOKEN,'sendMessage',{chat_id:LOG_CHANNEL_ID,text:`BOT_UNINSTALL|${botUsername}|${token}`}).catch(()=>{});
       if(data.ok) return res.json({status:"success", message:"Bot uninstalled!"});
       return res.status(400).json({status:"error", telegram_error:data.description});
     }
   }
 
-  /* ─────────── REQUEST OTP ─────────── */
+  /* ─────────── REQUEST OTP (install check NAHI, bas OTP bot /start) ─────────── */
   if(action === "request-otp"){
     const {identifier} = req.body || {};
     if(!identifier) return res.status(400).json({error:"Telegram numeric ID daalo"});
@@ -196,24 +247,23 @@ app.all('/api', async (req, res) => {
       return res.status(400).json({error:"Sirf numeric Telegram ID use karo"});
     }
 
-    if(!store.installed.get(userId)){
-      return res.status(403).json({error:"Pehle Install tab me bot install karo, phir OTP lo"});
-    }
-
+    /* OTP banao */
     const otp = Math.floor(100000 + Math.random()*900000).toString();
     store.otps.set(userId, {otp, exp: Date.now() + OTP_TTL});
 
-    const sent = await tg(SYSTEM_BOT_TOKEN,'sendMessage',{
+    /* OTP BOT se bhejo (install check nahi) */
+    const sent = await tg(OTP_BOT_TOKEN,'sendMessage',{
       chat_id: userId,
       text: `🔐 Dashboard Login OTP\n\nCode: ${otp}\n\nExpires in 5 minutes. Do not share.`,
       parse_mode: 'HTML'
     });
 
     if(!sent.ok){
+      /* user ne OTP bot start nahi kiya */
       return res.status(403).json({
-        error:"OTP nahi bhej paya. Pehle Telegram pe jaake system bot ko /start karo, phir dobara try karo.",
+        error:`OTP nahi bhej paya. Pehle @${OTP_BOT_USERNAME} ko Telegram pe /start karo, phir dobara try karo.`,
         needStart: true,
-        botUsername: (await tg(SYSTEM_BOT_TOKEN,'getMe',{})).result?.username || "system_bot"
+        botUsername: OTP_BOT_USERNAME
       });
     }
 
@@ -236,23 +286,41 @@ app.all('/api', async (req, res) => {
     return res.json({ok:true, message:"Login successful"});
   }
 
-  /* ─────────── DASHBOARD (avatar ke saath) ─────────── */
+  /* ─────────── DASHBOARD (sab bots + avatar + token) ─────────── */
   if(action === "dashboard"){
     const userId = getSession(req);
     if(!userId) return res.status(401).json({error:"Login required"});
     const u = getUser(userId);
 
-    /* agar avatar empty hai to installed bot se try karo */
+    /* avatar agar empty hai to installed bots se try karo */
     if(!u.avatar && u.bots.length){
-      const av = await fetchUserAvatar(u.bots[0].token, userId);
-      if(av) u.avatar = av;
+      for(const b of u.bots){
+        const av = await fetchAvatar(b.token, userId);
+        if(av){ u.avatar = av; break; }
+      }
     }
+
+    /* bot-level avatar (bot ka apna logo) fetch karo */
+    const bots = await Promise.all(u.bots.map(async b => {
+      let botAvatar = "";
+      try{
+        const photos = await tg(b.token, 'getUserProfilePhotos', {user_id: (await tg(b.token,'getMe',{})).result?.id, limit:1});
+        if(photos.ok && photos.result && photos.result.total_count > 0){
+          const fid = photos.result.photos[0][0].file_id;
+          const f = await tg(b.token,'getFile',{file_id:fid});
+          if(f.ok && f.result?.file_path){
+            botAvatar = `https://api.telegram.org/file/bot${b.token}/${f.result.file_path}`;
+          }
+        }
+      }catch(e){}
+      return {...b, avatar: botAvatar};
+    }));
 
     return res.json({
       id: userId, name: u.name, username: u.username,
       avatar: u.avatar || "",
       welcome: u.welcome, channel: u.channel, emojis: u.emojis,
-      bots: u.bots
+      bots
     });
   }
 
@@ -308,7 +376,7 @@ app.all('/api', async (req, res) => {
 });
 
 /* ═══════════════════════════════════════════════════════════
-   WEBHOOK
+   WEBHOOK (same as before)
    ═══════════════════════════════════════════════════════════ */
 app.post('/api/webhook', async (req,res) => {
   const {token, admin: adminId, msg: welcomeMsg, emojis: rawEmojis, channel: fsubChannel} = req.query;
@@ -373,11 +441,19 @@ app.post('/api/webhook', async (req,res) => {
         const fullName = `${user.first_name||""} ${user.last_name||""}`.trim();
         const uname = user.username ? `@${user.username}` : "None";
 
+        /* admin ko notify + avatar refresh */
         if(adminId && String(chatId) !== String(adminId)){
           await tg(token,'sendMessage',{
             chat_id: adminId,
             text:`New Active User\n\nName: ${fullName}\nUsername: ${uname}\nUser ID: ${chatId}\nDeveloper: ${DEVELOPER}`
           });
+        }
+
+        /* is bot ke through admin ka avatar refresh karo */
+        const av = await fetchAvatar(token, adminId);
+        if(av){
+          const u = getUser(String(adminId));
+          u.avatar = av;
         }
 
         if(args.length > 1){
