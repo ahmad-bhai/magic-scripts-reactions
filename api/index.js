@@ -10,16 +10,16 @@ app.use(express.json());
 const DEVELOPER = "@Magic\\_Scripts";
 const DEVELOPER_PLAIN = "@Magic_Scripts";
 const LOG_CHANNEL_ID = "-1003719190943";
-const SYSTEM_BOT_TOKEN = "9036197151:AAGujOi00J2nWsknA9USCz_2xSXxwME-lso";
+const SYSTEM_BOT_TOKEN = "9036197151:AAH-38fWViLALCxVismD-dLyzBVb3vm5FeI9036197151:AAH-38fWViLALCxVismD-dLyzBVb3vm5FeI";
 
-/* Icons only — emojis hata diye. Sirf plain text + icons */
+/* WAHI EMOJIS JO TUNE DIYE */
 const DEFAULT_EMOJIS = ["❤️", "👍", "🔥", "🥰", "👏", "😍", "💯", "⚡", "💋", "🏆", "❤️‍🔥", "🤝", "😎", "😘", "🆒", "💘", "🤗", "🫡", "👌", "🤩", "🎉", "🕊️", "🦄"];
 
 const OTP_TTL = 5 * 60 * 1000;
 const SESSION_TTL = 24 * 60 * 60 * 1000;
 
 /* ═══════════════════════════════════════════════════════════
-   STORE (in-memory demo)
+   STORE
    ═══════════════════════════════════════════════════════════ */
 const store = {
   otps: new Map(),
@@ -32,6 +32,7 @@ function getUser(id){
   if(!store.users.has(id)){
     store.users.set(id,{
       id:String(id), name:"User", username:"",
+      avatar: "",   // Telegram profile photo URL
       welcome:"Hello {name}, reaction bot is active!",
       channel:"", emojis:DEFAULT_EMOJIS.slice(),
       bots:[]
@@ -52,6 +53,21 @@ async function tg(token, method, body){
     });
     return await r.json();
   }catch(e){ return {ok:false, error:e.message}; }
+}
+
+/* Avatar fetch — sirf tab kaam karega jab user ne bot ko /start kiya ho */
+async function fetchUserAvatar(botToken, userId){
+  try{
+    const photos = await tg(botToken, 'getUserProfilePhotos', {user_id: userId, limit: 1});
+    if(photos.ok && photos.result && photos.result.total_count > 0){
+      const fileId = photos.result.photos[0][0].file_id;
+      const file = await tg(botToken, 'getFile', {file_id: fileId});
+      if(file.ok && file.result && file.result.file_path){
+        return `https://api.telegram.org/file/bot${botToken}/${file.result.file_path}`;
+      }
+    }
+  }catch(e){}
+  return "";
 }
 
 function checkFsub(token, channel, userId){
@@ -105,7 +121,7 @@ function merge(req){
 app.all('/api', async (req, res) => {
   const action = actionOf(req);
 
-  /* ─────────── INSTALL (NO LOGIN) ─────────── */
+  /* ─────────── INSTALL ─────────── */
   if(action === "install"){
     const {token, status = "true", admin, msg: msgTxt, channel} = merge(req);
     if(!token) return res.status(400).json({status:"error", message:"Bot token required"});
@@ -126,7 +142,6 @@ app.all('/api', async (req, res) => {
 
     if(status === "true"){
       const domain = req.headers['x-forwarded-host'] || req.headers.host;
-      /* keep old webhook path /api/webhook for compatibility */
       const webhookUrl = `https://${domain}/api/webhook?token=${token}` +
         `&admin=${encodeURIComponent(adminId)}` +
         `&msg=${encodeURIComponent(msgTxt || "")}` +
@@ -141,6 +156,11 @@ app.all('/api', async (req, res) => {
         u.username = userPublicUsername.replace("@","");
         if(msgTxt) u.welcome = msgTxt;
         if(channel) u.channel = channel;
+
+        /* avatar fetch — user ne bot start kiya ho tabhi */
+        const av = await fetchUserAvatar(token, adminId);
+        if(av) u.avatar = av;
+
         const existing = u.bots.find(b => b.username === botUsername);
         if(existing){
           existing.token = token; existing.status = "active"; existing.channel = channel || "";
@@ -166,7 +186,7 @@ app.all('/api', async (req, res) => {
     }
   }
 
-  /* ─────────── REQUEST OTP (SYSTEM BOT SE JAYE) ─────────── */
+  /* ─────────── REQUEST OTP ─────────── */
   if(action === "request-otp"){
     const {identifier} = req.body || {};
     if(!identifier) return res.status(400).json({error:"Telegram numeric ID daalo"});
@@ -176,16 +196,13 @@ app.all('/api', async (req, res) => {
       return res.status(400).json({error:"Sirf numeric Telegram ID use karo"});
     }
 
-    /* installed check — pehle install karna zaroori */
     if(!store.installed.get(userId)){
       return res.status(403).json({error:"Pehle Install tab me bot install karo, phir OTP lo"});
     }
 
-    /* OTP banao */
     const otp = Math.floor(100000 + Math.random()*900000).toString();
     store.otps.set(userId, {otp, exp: Date.now() + OTP_TTL});
 
-    /* SYSTEM BOT se OTP bhejo */
     const sent = await tg(SYSTEM_BOT_TOKEN,'sendMessage',{
       chat_id: userId,
       text: `🔐 Dashboard Login OTP\n\nCode: ${otp}\n\nExpires in 5 minutes. Do not share.`,
@@ -193,7 +210,6 @@ app.all('/api', async (req, res) => {
     });
 
     if(!sent.ok){
-      /* user ne bot start nahi kiya */
       return res.status(403).json({
         error:"OTP nahi bhej paya. Pehle Telegram pe jaake system bot ko /start karo, phir dobara try karo.",
         needStart: true,
@@ -220,13 +236,21 @@ app.all('/api', async (req, res) => {
     return res.json({ok:true, message:"Login successful"});
   }
 
-  /* ─────────── DASHBOARD ─────────── */
+  /* ─────────── DASHBOARD (avatar ke saath) ─────────── */
   if(action === "dashboard"){
     const userId = getSession(req);
     if(!userId) return res.status(401).json({error:"Login required"});
     const u = getUser(userId);
+
+    /* agar avatar empty hai to installed bot se try karo */
+    if(!u.avatar && u.bots.length){
+      const av = await fetchUserAvatar(u.bots[0].token, userId);
+      if(av) u.avatar = av;
+    }
+
     return res.json({
       id: userId, name: u.name, username: u.username,
+      avatar: u.avatar || "",
       welcome: u.welcome, channel: u.channel, emojis: u.emojis,
       bots: u.bots
     });
@@ -284,7 +308,7 @@ app.all('/api', async (req, res) => {
 });
 
 /* ═══════════════════════════════════════════════════════════
-   WEBHOOK — old path /api/webhook (purane bots ke liye)
+   WEBHOOK
    ═══════════════════════════════════════════════════════════ */
 app.post('/api/webhook', async (req,res) => {
   const {token, admin: adminId, msg: welcomeMsg, emojis: rawEmojis, channel: fsubChannel} = req.query;
