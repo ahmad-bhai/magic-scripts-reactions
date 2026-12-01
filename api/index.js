@@ -41,15 +41,14 @@ let memDB = null; // sirf fallback jab tak FIREBASE_DB_URL na dala ho — redepl
 /* Koi bhi fetch() hamesha ke liye latak sakta hai agar doosra end respond
    hi na kare (slow network, galat token, unreachable server). Isliye har
    network call ek hard timeout ke sath hoti hai — "pending" rukne ki
-   sabse badi wajah yahi thi. */
-async function fetchWithTimeout(url, options, timeoutMs = 6000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url, { ...options, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
-  }
+   sabse badi wajah yahi thi. Promise.race istemal kiya hai (AbortController
+   ke bajaye) taake purane Node runtimes par bhi chale, koi extra package
+   bhi nahi chahiye. */
+function fetchWithTimeout(url, options, timeoutMs = 6000) {
+  return Promise.race([
+    fetch(url, options),
+    new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), timeoutMs))
+  ]);
 }
 
 async function loadDB() {
