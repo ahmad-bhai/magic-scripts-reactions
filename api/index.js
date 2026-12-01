@@ -14,9 +14,14 @@ const OTP_BOT_TOKEN = "9036197151:AAFIqNhe9jwHXMeaGTr62lg-CzGc7eiFoic";         
 const OTP_BOT_USERNAME = "REACTIONS_MAKER_OTP_BOT";
 /* ═══════════════════════════════════════════════════════════ */
 
+// Trailing slash hata di (warna URL mein // ban jata, Firebase isay kabhi
+// reject bhi kar sakta hai) — isliye seedha value edit karne ke bajaye
+// yahan se hamesha clean URL use hoga.
+const FIREBASE_DB_URL = FIREBASE_DB_URL_RAW.replace(/\/+$/, "");
+
 const DEVELOPER = "@Magic\\_Scripts";
 const DEVELOPER_PLAIN = "@Magic_Scripts";
-const DEFAULT_EMOJIS = ["❤️","👍","🔥","🥰","👏","😁","🤔","🎉","🤩","👌","🕊️","🤡","😍","❤️‍🔥","💯","💋","😈","🙈","😇","🤝","✍️","🤗","🫡","🆒","💘","🙉","🦄","😘","😎","⚡","🏆","💔"];
+const DEFAULT_EMOJIS = ["❤️", "👍", "🔥", "🥰", "👏", "😁", "🤔", "🎉", "🤩", "👌", "🕊️", "🤡", "😍", "❤️‍🔥", "💯", "💋", "😈", "🙈", "😇", "🤝", "✍️", "🤗", "🫡", "🆒", "💘", "🙉", "🦄", "😘", "😎", "⚡", "🏆", "💔"];
 
 const OTP_TTL_MS = 5 * 60 * 1000;
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 din
@@ -33,13 +38,27 @@ function normalizeDB(j) {
 
 let memDB = null; // sirf fallback jab tak FIREBASE_DB_URL na dala ho — redeploy pe reset ho jata hai
 
+/* Koi bhi fetch() hamesha ke liye latak sakta hai agar doosra end respond
+   hi na kare (slow network, galat token, unreachable server). Isliye har
+   network call ek hard timeout ke sath hoti hai — "pending" rukne ki
+   sabse badi wajah yahi thi. */
+async function fetchWithTimeout(url, options, timeoutMs = 6000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function loadDB() {
   if (!FIREBASE_DB_URL) {
     if (!memDB) memDB = blankDB();
     return memDB;
   }
   try {
-    const r = await fetch(`${FIREBASE_DB_URL}/data.json`);
+    const r = await fetchWithTimeout(`${FIREBASE_DB_URL}/data.json`, {}, 7000);
     const j = await r.json();
     return normalizeDB(j);
   } catch (e) {
@@ -49,11 +68,11 @@ async function loadDB() {
 async function saveDB(db) {
   if (!FIREBASE_DB_URL) { memDB = db; return; }
   try {
-    await fetch(`${FIREBASE_DB_URL}/data.json`, {
+    await fetchWithTimeout(`${FIREBASE_DB_URL}/data.json`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(db)
-    });
+    }, 7000);
   } catch (e) {}
 }
 function storageStatus() { return FIREBASE_DB_URL ? "firebase" : "not-configured"; }
@@ -104,13 +123,13 @@ function delOtpInDB(db, userId) { delete db.otps[userId]; }
    ═══════════════════════════════════════════════════════════ */
 async function tg(token, method, body) {
   try {
-    const r = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+    const r = await fetchWithTimeout(`https://api.telegram.org/bot${token}/${method}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
-    });
+    }, 6000);
     return await r.json();
-  } catch (e) { return { ok: false, error: e.message }; }
+  } catch (e) { return { ok: false, error: e.message || "timeout" }; }
 }
 
 async function fetchAvatar(botToken, userId) {
@@ -291,35 +310,45 @@ app.all('/api', async (req, res) => {
     const userId = getSessionUserFromDB(db, req);
     if (!userId) return res.status(401).json({ error: "Login required" });
     const u = getUserFromDB(db, userId);
+    let dirty = false;
 
+    // Admin avatar — parallel (not serial) koshish, har bot ko sirf ek dafa
+    // ki qeemat lagti hai chahe kitne bhi bots hon, ek slow/dead bot poori
+    // request ko nahi rokega (tg() ke andar hi timeout laga hua hai).
     if (!u.avatar && u.bots.length) {
-      for (const b of u.bots) {
-        const av = await fetchAvatar(b.token, userId);
-        if (av) { u.avatar = av; break; }
-      }
+      const results = await Promise.allSettled(u.bots.map(b => fetchAvatar(b.token, userId)));
+      const found = results.find(r => r.status === 'fulfilled' && r.value);
+      if (found) { u.avatar = found.value; dirty = true; }
     }
 
-    const bots = await Promise.all(u.bots.map(async b => {
-      let botAvatar = "";
-      try {
-        const tgId = b.tgId || (await tg(b.token, 'getMe', {})).result?.id;
-        if (tgId) {
-          const photos = await tg(b.token, 'getUserProfilePhotos', { user_id: tgId, limit: 1 });
-          if (photos.ok && photos.result && photos.result.total_count > 0) {
-            const fid = photos.result.photos[0][0].file_id;
-            const f = await tg(b.token, 'getFile', { file_id: fid });
-            if (f.ok && f.result?.file_path) botAvatar = `https://api.telegram.org/file/bot${b.token}/${f.result.file_path}`;
+    // Bot ka apna avatar — ek dafa mil jaye to DB mein cache ho jata hai,
+    // dobara har dashboard load par Telegram se nahi mangwana padta.
+    const needAvatar = u.bots.filter(b => !b.avatar);
+    if (needAvatar.length) {
+      await Promise.allSettled(needAvatar.map(async b => {
+        try {
+          let tgId = b.tgId;
+          if (!tgId) { const me = await tg(b.token, 'getMe', {}); if (me.ok) tgId = me.result.id; }
+          if (tgId) {
+            if (!b.tgId) { b.tgId = tgId; dirty = true; }
+            const photos = await tg(b.token, 'getUserProfilePhotos', { user_id: tgId, limit: 1 });
+            if (photos.ok && photos.result && photos.result.total_count > 0) {
+              const fid = photos.result.photos[0][0].file_id;
+              const f = await tg(b.token, 'getFile', { file_id: fid });
+              if (f.ok && f.result?.file_path) {
+                b.avatar = `https://api.telegram.org/file/bot${b.token}/${f.result.file_path}`;
+                dirty = true;
+              }
+            }
           }
-        }
-      } catch (e) {}
-      return { ...b, avatar: botAvatar };
-    }));
+        } catch (e) {}
+      }));
+    }
 
-    saveUserToDB(db, u);
-    await saveDB(db);
+    if (dirty) { saveUserToDB(db, u); await saveDB(db); }
     return res.json({
       id: userId, name: u.name, username: u.username, avatar: u.avatar || "",
-      welcome: u.welcome, channel: u.channel, emojis: u.emojis, bots,
+      welcome: u.welcome, channel: u.channel, emojis: u.emojis, bots: u.bots,
       storage: storageStatus()
     });
   }
