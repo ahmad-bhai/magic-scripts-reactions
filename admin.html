@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MS Reactions - Admin Panel</title>
+  <style>
+    :root {
+      --bg: #0b0614;
+      --card: rgba(24, 14, 40, 0.88);
+      --input: rgba(13, 8, 22, 0.94);
+      --border: rgba(197, 79, 218, 0.25);
+      --text: #f7f3ff;
+      --muted: #a797c7;
+      --purple: #5E177D;
+      --magenta: #D704F7;
+      --emerald: #0FAF59;
+      --emerald-hi: #05c55e;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top left, rgba(94, 23, 125, 0.35), transparent 45%),
+        radial-gradient(circle at bottom right, rgba(15, 175, 89, 0.14), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      padding: 24px 16px 56px;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      margin-bottom: 18px;
+      backdrop-filter: blur(16px);
+    }
+    .login-box { max-width: 420px; margin: 40px auto; }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .title { font-size: 22px; font-weight: 800; }
+    .sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .field { margin-bottom: 14px; }
+    .label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .input {
+      width: 100%;
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    .input:focus { border-color: var(--magenta); }
+    .btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--purple), var(--magenta));
+      width: 100%;
+    }
+    .btn-refresh { background: linear-gradient(135deg, var(--emerald), var(--emerald-hi)); }
+    .btn-logout {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .stat-k { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .stat-v { font-size: 24px; font-weight: 800; margin-top: 6px; color: var(--emerald-hi); }
+    .bot-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .bot-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 14px;
+    }
+    .pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(215, 4, 247, 0.16);
+      color: #f5c2ff;
+      border: 1px solid rgba(215, 4, 247, 0.35);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    th { color: var(--muted); font-size: 12px; font-weight: 700; }
+    .err {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #fca5a5;
+      min-height: 18px;
+    }
+    .empty { color: var(--muted); font-size: 14px; padding: 8px 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Login Card -->
+    <div class="card login-box" id="loginCard">
+      <div class="title">Admin Login</div>
+      <div class="sub">Sign in to view all bots, channels, and reactions from /reaction.json</div>
+
+      <form id="loginForm" style="margin-top:16px;">
+        <div class="field">
+          <label class="label" for="username">Username</label>
+          <input class="input" id="username" type="text" placeholder="admin" required />
+        </div>
+        <div class="field">
+          <label class="label" for="password">Password</label>
+          <input class="input" id="password" type="password" placeholder="Enter password" required />
+        </div>
+        <button class="btn btn-primary" type="submit" id="loginBtn">Login</button>
+        <div class="err" id="loginErr"></div>
+      </form>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashView" style="display:none;">
+      <div class="card top">
+        <div>
+          <div class="title">MS REACTIONS — ADMIN DASHBOARD</div>
+          <div class="sub" id="adminMeta">Logged in</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-refresh" onclick="loadData()">Refresh Data</button>
+          <button class="btn btn-logout" onclick="logout()">Logout</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat">
+          <div class="stat-k">Total Bots</div>
+          <div class="stat-v" id="stBots">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-k">Total Channels</div>
+          <div class="stat-v" id="stChannels">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-k">Total Reactions</div>
+          <div class="stat-v" id="stReactions">0</div>
+        </div>
+      </div>
+
+      <div id="botsContainer"></div>
+    </div>
+  </div>
+
+  <script>
+    const TOKEN_KEY = "ms_reactions_admin_token";
+
+    function getToken() {
+      try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (_) { return ""; }
+    }
+
+    function setToken(t) {
+      try {
+        if (t) localStorage.setItem(TOKEN_KEY, t);
+        else localStorage.removeItem(TOKEN_KEY);
+      } catch (_) {}
+    }
+
+    function esc(v) {
+      return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showLogin(errMsg = "") {
+      document.getElementById("dashView").style.display = "none";
+      document.getElementById("loginCard").style.display = "block";
+      document.getElementById("loginErr").textContent = errMsg;
+    }
+
+    function showDash(adminName) {
+      document.getElementById("loginCard").style.display = "none";
+      document.getElementById("dashView").style.display = "block";
+      document.getElementById("adminMeta").textContent = `Admin: ${adminName} • Source: /reaction.json`;
+    }
+
+    function logout() {
+      setToken("");
+      showLogin("");
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("loginBtn");
+      const errEl = document.getElementById("loginErr");
+      errEl.textContent = "";
+      btn.disabled = true;
+
+      try {
+        const username = document.getElementById("username").value.trim();
+        const password = document.getElementById("password").value;
+
+        const res = await fetch("/api/admin/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+
+        if (!res.ok || !data.admin_token) {
+          errEl.textContent = data.message || "Invalid credentials";
+          return;
+        }
+
+        setToken(data.admin_token);
+        await loadData();
+      } catch (_) {
+        errEl.textContent = "Network error while logging in";
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    async function loadData() {
+      const token = getToken();
+      if (!token) return showLogin("");
+
+      const res = await fetch("/api/admin/data", {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      if (res.status === 401) {
+        setToken("");
+        return showLogin("Session expired. Please log in again.");
+      }
+
+      const payload = await res.json();
+      showDash(payload.admin || "admin");
+
+      const root = payload.data || {};
+      const botsMap = root.bots && typeof root.bots === "object" ? root.bots : {};
+      const botKeys = Object.keys(botsMap);
+
+      let totalChannels = 0;
+      let totalReactions = Number(root.totalAllReactions || 0);
+
+      const container = document.getElementById("botsContainer");
+      if (botKeys.length === 0) {
+        document.getElementById("stBots").textContent = "0";
+        document.getElementById("stChannels").textContent = "0";
+        document.getElementById("stReactions").textContent = String(totalReactions);
+        container.innerHTML = `<div class="card"><div class="empty">No bot reaction records found yet in /reaction.json.</div></div>`;
+        return;
+      }
+
+      let html = "";
+      for (const bKey of botKeys) {
+        const bot = botsMap[bKey] || {};
+        const chMap = bot.channels && typeof bot.channels === "object" ? bot.channels : {};
+        const chKeys = Object.keys(chMap);
+        totalChannels += chKeys.length;
+
+        let rows = "";
+        for (const cKey of chKeys) {
+          const ch = chMap[cKey] || {};
+          rows += `
+            <tr>
+              <td><strong>${esc(ch.title || ch.chatId || cKey)}</strong></td>
+              <td>${esc(ch.username || ch.chatId || "-")}</td>
+              <td><strong>${esc(ch.totalReactions ?? 0)}</strong></td>
+              <td>${esc(ch.lastEmoji || "-")}</td>
+              <td>${esc(ch.lastMessageId ?? "-")}</td>
+              <td>${esc(ch.lastReactedAt ? new Date(ch.lastReactedAt).toLocaleString() : "-")}</td>
+            </tr>
+          `;
+        }
+
+        html += `
+          <div class="bot-card">
+            <div class="bot-head">
+              <div>
+                <div style="font-size:17px;font-weight:800;">${esc(bot.botUsername || bot.botId || bKey)}</div>
+                <div class="sub">Bot ID: ${esc(bot.botId || bKey)} • Last Updated: ${esc(bot.updatedAt ? new Date(bot.updatedAt).toLocaleString() : "-")}</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <span class="pill">Channels: ${chKeys.length}</span>
+                <span class="pill">Reactions: ${esc(bot.totalReactions ?? 0)}</span>
+              </div>
+            </div>
+            ${
+              chKeys.length > 0
+                ? `<div style="overflow-x:auto;">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Channel</th>
+                          <th>Username / ID</th>
+                          <th>Reactions</th>
+                          <th>Last Emoji</th>
+                          <th>Last Msg ID</th>
+                          <th>Last Time</th>
+                        </tr>
+                      </thead>
+                      <tbody>${rows}</tbody>
+                    </table>
+                  </div>`
+                : `<div class="empty">No channels recorded for this bot yet.</div>`
+            }
+          </div>
+        `;
+      }
+
+      document.getElementById("stBots").textContent = String(botKeys.length);
+      document.getElementById("stChannels").textContent = String(totalChannels);
+      document.getElementById("stReactions").textContent = String(totalReactions);
+      container.innerHTML = html;
+    }
+
+    if (getToken()) {
+      loadData();
+    }
+  </script>
+</body>
+</html>
