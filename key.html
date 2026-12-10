@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MS Reactions Pro - Key Manager</title>
+  <style>
+    :root {
+      --bg: #0c0714;
+      --card: rgba(24, 15, 38, 0.88);
+      --input: rgba(14, 9, 24, 0.92);
+      --border: rgba(197, 79, 218, 0.25);
+      --text: #f7f3ff;
+      --muted: #a899c7;
+      --purple: #5E177D;
+      --magenta: #D704F7;
+      --emerald: #0FAF59;
+      --emerald-hi: #05c55e;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top left, rgba(94, 23, 125, 0.35), transparent 45%),
+                  radial-gradient(circle at bottom right, rgba(15, 175, 89, 0.14), transparent 45%),
+                  var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      padding: 24px 16px 48px;
+    }
+    .wrap { max-width: 780px; margin: 0 auto; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      margin-bottom: 18px;
+      backdrop-filter: blur(16px);
+    }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .title { font-size: 22px; font-weight: 800; }
+    .sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+    .badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(15, 175, 89, 0.16);
+      color: var(--emerald-hi);
+      border: 1px solid rgba(15, 175, 89, 0.35);
+    }
+    .key-box {
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      word-break: break-all;
+      color: #f3d9ff;
+      margin: 14px 0;
+    }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, var(--purple), var(--magenta)); }
+    .btn-sec { background: rgba(255,255,255,0.08); border: 1px solid var(--border); }
+    .btn-del { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
+    .field { margin-bottom: 12px; }
+    .label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+    .input {
+      width: 100%;
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+    .pre {
+      margin-top: 14px;
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #e9d5ff;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 250px;
+      overflow: auto;
+    }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: #1b102d;
+      border: 1px solid var(--magenta);
+      color: #fff;
+      padding: 11px 15px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card top">
+      <div>
+        <div class="title">MS REACTIONS PRO — KEY MANAGER</div>
+        <div class="sub">Single-key control for /get/key={key}/post={link/msg_id}/count={count}</div>
+      </div>
+      <div class="badge" id="keyBadge">Checking...</div>
+    </div>
+
+    <div class="card">
+      <div class="title" style="font-size:17px;">Single Active Key</div>
+      <div class="sub">Only 1 key can be active at a time. Revoke or delete it to generate a new one.</div>
+      <div class="key-box" id="keyDisplay">Loading...</div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="genBtn" onclick="manageKey('generate')">Generate Key</button>
+        <button class="btn btn-sec" onclick="copyKey()">Copy Key</button>
+        <button class="btn btn-del" onclick="manageKey('revoke')">Revoke</button>
+        <button class="btn btn-del" onclick="manageKey('delete')">Delete</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="title" style="font-size:17px;">Test Reactions Endpoint (/get)</div>
+      <div class="sub">Dispatches random emoji reactions based on count and logs to Firebase.</div>
+
+      <div class="field" style="margin-top:12px;">
+        <label class="label" for="postInput">Post Link or channel/msg_id</label>
+        <input class="input" id="postInput" type="text" placeholder="https://t.me/channel_name/123 or channel_name/123" />
+      </div>
+
+      <div class="field">
+        <label class="label" for="countInput">Count (0 = 1 default reaction)</label>
+        <input class="input" id="countInput" type="number" min="0" value="0" />
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="runGetTest()">Send Reactions (/get)</button>
+        <button class="btn btn-sec" onclick="copyGetUrl()">Copy /get URL</button>
+      </div>
+
+      <pre class="pre" id="outBox">JSON response will appear here...</pre>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let activeKey = "";
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window._t);
+      window._t = setTimeout(() => el.classList.remove("show"), 2500);
+    }
+
+    function buildGetUrl() {
+      const k = activeKey || "YOUR_KEY";
+      const rawPost = document.getElementById("postInput").value.trim() || "channel/1";
+      const safePost = rawPost.replace(/^https?:\/\//i, "https:/");
+      const cnt = Math.max(0, Number.parseInt(document.getElementById("countInput").value, 10) || 0);
+      return `${window.location.origin}/get/key=${encodeURIComponent(k)}/post=${safePost}/count=${cnt}`;
+    }
+
+    function copyKey() {
+      if (!activeKey) return toast("No active key");
+      navigator.clipboard?.writeText(activeKey).then(() => toast("Key copied"));
+    }
+
+    function copyGetUrl() {
+      navigator.clipboard?.writeText(buildGetUrl()).then(() => toast("/get URL copied"));
+    }
+
+    async function loadKeyStatus() {
+      try {
+        const res = await fetch("/api/key?action=status");
+        const data = await res.json();
+        const badge = document.getElementById("keyBadge");
+        const disp = document.getElementById("keyDisplay");
+        const genBtn = document.getElementById("genBtn");
+
+        if (data.ok && data.hasActiveKey && data.keyData?.key) {
+          activeKey = data.keyData.key;
+          disp.textContent = activeKey;
+          badge.textContent = "● Key Active";
+          genBtn.disabled = true;
+        } else {
+          activeKey = "";
+          disp.textContent = "No active key. Click Generate Key.";
+          badge.textContent = "○ No Key";
+          genBtn.disabled = false;
+        }
+      } catch (_) {
+        document.getElementById("keyDisplay").textContent = "Failed to load key status";
+      }
+    }
+
+    async function manageKey(action) {
+      const res = await fetch("/api/key", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action })
+      });
+      const data = await res.json();
+      toast(data.message || data.error || "Updated");
+      await loadKeyStatus();
+    }
+
+    async function runGetTest() {
+      const postVal = document.getElementById("postInput").value.trim();
+      const cnt = Math.max(0, Number.parseInt(document.getElementById("countInput").value, 10) || 0);
+      if (!postVal) return toast("Enter a post link or channel/msg_id");
+      const safePost = postVal.replace(/^https?:\/\//i, "https:/");
+      const url = `/get/key=${encodeURIComponent(activeKey || "")}/post=${safePost}/count=${cnt}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      document.getElementById("outBox").textContent = JSON.stringify(data, null, 2);
+    }
+
+    loadKeyStatus();
+  </script>
+</body>
+</html>
