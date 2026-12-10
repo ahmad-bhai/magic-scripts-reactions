@@ -1,6 +1,6 @@
 {
-  "name": "ms-reactions-pro",
-  "version": "2.0.0",
+  "name": "tg-reaction-bot-factory",
+  "version": "1.0.0",
   "main": "api/index.js",
   "dependencies": {
     "express": "^4.19.2",
