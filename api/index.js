@@ -5,13 +5,24 @@ const app = express();
 
 app.use(express.json());
 
+// Global CORS & Preflight Support
+app.use((req, res, next) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization,X-Admin-Token");
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(200);
+  }
+  next();
+});
+
 // Developer & System Config
 const DEVELOPER = "@Magic\\_Scripts";
 const DEVELOPER_PLAIN = "@Magic_Scripts";
 const LOG_CHANNEL_ID = "-1003719190943";
 const SYSTEM_BOT_TOKEN = "8711492125:AAFkaSnprdZV9fUAjTYjaHF7Q_Utty7sxqA";
 
-// Firebase /reaction root (exact URL requested)
+// Firebase /reaction root
 const FIREBASE_REACTION_JSON_URL = "https://leaderboard-fa467-default-rtdb.firebaseio.com/reaction.json";
 const FIREBASE_REACTION_BASE = "https://leaderboard-fa467-default-rtdb.firebaseio.com/reaction";
 
