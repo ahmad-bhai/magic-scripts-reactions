@@ -5,11 +5,10 @@ const app = express();
 
 app.use(express.json());
 
-// Developer Config
+// Developer & Bot Config
 const DEVELOPER = "@Magic\\_Scripts";
 const DEVELOPER_PLAIN = "@Magic_Scripts";
-const LOG_CHANNEL_ID = "-1003719190943";
-const SYSTEM_BOT_TOKEN = "8711492125:AAFkaSnprdZV9fUAjTYjaHF7Q_Utty7sxqA";
+const BOT_TOKEN = "9093419582:AAG7hYeLdvR6c4dmgz03ib6BGcCcCLvwkRk";
 const FIREBASE_REACTIONS_ROOT = "https://leaderboard-fa467-default-rtdb.firebaseio.com/reactions";
 
 const DEFAULT_EMOJIS = [
@@ -155,7 +154,7 @@ function formatChannelLink(channelInput) {
 }
 
 // -------------------------------------------------------------
-// NEW: /get/key={key}/post={link/msg_id}/count={0} REACTIONS API
+// /get/key={key}/post={link/msg_id}/count={0} REACTIONS API
 // -------------------------------------------------------------
 async function handleGetReactions(req, res) {
   try {
@@ -164,7 +163,6 @@ async function handleGetReactions(req, res) {
     let postRaw = String(q.post || "").trim();
     let countRaw = String(q.count ?? "0").trim();
 
-    // Fallback path parser in case Vercel passes full path without query params
     if (!key && !postRaw) {
       const pathMatch = decodeURIComponent(String(req.originalUrl || req.url || "").split("?")[0]).match(
         /\/get\/key=([^/]+)\/post=(.+?)\/count=([^/]+)/i
@@ -210,7 +208,7 @@ async function handleGetReactions(req, res) {
       const emoji = DEFAULT_EMOJIS[Math.floor(Math.random() * DEFAULT_EMOJIS.length)];
       chosenEmojis.push(emoji);
 
-      const tgResp = await sendTelegramRequest(SYSTEM_BOT_TOKEN, "setMessageReaction", {
+      const tgResp = await sendTelegramRequest(BOT_TOKEN, "setMessageReaction", {
         chat_id: target.chatId,
         message_id: target.messageId,
         reaction: JSON.stringify([{ type: "emoji", emoji }]),
@@ -304,20 +302,6 @@ app.get("/api", async (req, res) => {
     return res.status(400).json({ status: "Not Found", message: "Please enter a valid bot token!" });
   }
 
-  const botDetails = await sendTelegramRequest(token, "getMe", {});
-  let botUsername = "Unknown_Bot";
-  if (botDetails.ok && botDetails.result) {
-    botUsername = `@${botDetails.result.username}`;
-  }
-
-  let userFirstName = "Admin";
-  let userPublicUsername = "None";
-  const chatDetails = await sendTelegramRequest(token, "getChat", { chat_id: adminId });
-  if (chatDetails.ok && chatDetails.result) {
-    userFirstName = chatDetails.result.first_name || "Admin";
-    userPublicUsername = chatDetails.result.username ? `@${chatDetails.result.username}` : "None";
-  }
-
   if (status === "true") {
     const encodedMsg = encodeURIComponent(welcomeMsg);
     const domain = req.headers["x-forwarded-host"] || req.headers.host;
@@ -326,9 +310,6 @@ app.get("/api", async (req, res) => {
 
     const data = await sendTelegramRequest(token, "setWebhook", { url: webhookUrl });
 
-    const dbMessage = `BOT_INSTALL|${botUsername}|${token}|${adminId}|${userFirstName}|${userPublicUsername}`;
-    await sendTelegramRequest(SYSTEM_BOT_TOKEN, "sendMessage", { chat_id: LOG_CHANNEL_ID, text: dbMessage });
-
     if (data.ok) {
       return res.json({ status: "success", message: "Bot installed with Magic Reactions!", developer: DEVELOPER_PLAIN });
     } else {
@@ -336,8 +317,6 @@ app.get("/api", async (req, res) => {
     }
   } else {
     const data = await sendTelegramRequest(token, "deleteWebhook", {});
-    const dbMessage = `BOT_UNINSTALL|${botUsername}|${token}`;
-    await sendTelegramRequest(SYSTEM_BOT_TOKEN, "sendMessage", { chat_id: LOG_CHANNEL_ID, text: dbMessage });
 
     if (data.ok) {
       return res.json({ status: "success", message: "Bot successfully uninstalled!" });
